@@ -25,7 +25,7 @@ Zmiana narzędzia (np. z Claude Code na inne) to nowa nakładka w `adapters/`, r
 |---|---|---|
 | Model konkursu | `spec`, `registry`, `questions`, `manifest`, `fm`, `gitutil` | pliki `.house/`, spis konkursów |
 | Praca nad konkursem | `checks`, `merge`, `review`, `exp`, `night`, `export` | [bramka](checks-and-merge.md), [recenzja](review.md), [eksperymenty](experiments.md), [noc](night.md) |
-| Ochrona | `guard`, `hook` | [guard i hooki](guard.md) |
+| Ochrona | `guard`, `hook`, `githook` | [guard i hooki](guard.md) |
 | Signal | `signal`, `signalstore`, `signalparse`, `signalread`, `signalchats`, `signalcli`, `notify`, `inbox` | [transport, magazyn, pytania](signal.md) |
 | Agent z Signala | `signalagent`, `agentdocker`, `agentproxy` | [`@claude` w Dockerze](signal-agent.md) |
 | Ta maszyna | `doctor`, `setup`, `adapters`, `scaffold`, `context` | [utrzymanie](maintenance.md) |
@@ -33,9 +33,12 @@ Zmiana narzędzia (np. z Claude Code na inne) to nowa nakładka w `adapters/`, r
 
 ## Planowany podział na pakiety
 
-Refactor układu pakietów i warstw zależności (`common` → `contest`/`signal` → `guard`/`bridge` → `workflow`/`agent`
-→ `toolchain` → `cli`) jest zaplanowany, ale jeszcze niewykonany (start po Collabothonie, 20–22.11). Spec i plan
-(`docs/specs/2026-11-17-package-layout-design.md`, `docs/plans/2026-11-17-package-layout.md`) trafią do repo osobno.
+Refactor układu pakietów i warstw zależności (`common` → `contest` → `signal`/`guard` → `bridge` → `workflow`/`agent`
+→ `toolchain` → `cli`/`hook`) jest opisany i rozpisany na zadania, ale jeszcze niewykonany (start po Collabothonie,
+20–22.11):
+
+- spec: [`2026-11-17-package-layout-design.md`](../specs/2026-11-17-package-layout-design.md)
+- plan: [`2026-11-17-package-layout.md`](../plans/2026-11-17-package-layout.md)
 
 Po refaktorze tabela powyżej zastąpi się układem pakietów ze specu (wymaganie R12: dokumentacja podaje nowe
 ścieżki).
