@@ -15,7 +15,7 @@ Plan: [`docs/superpowers/plans/2026-11-13-house-check.md`](../superpowers/plans/
 | `house check <konkurs> --all` | to samo dla wszystkich zadań `merged`/`done` na głównej gałęzi |
 | `house check <konkurs> T### --freeze` / `--refreeze --reason …` | zamraża / zmienia kryteria |
 | `house check <konkurs> T### --manual AC-n --evidence …` | judge zapisuje kryterium ręczne |
-| `house merge <konkurs> T###` | sprawdza gałąź → scala → sprawdza wszystkie scalone zadania → przy regresji cofa |
+| `house merge <konkurs> T###` | sprawdza gałąź → scala → sprawdza wszystkie scalone zadania → przy regresji cofa. Zadanie z `epic:` scala się do gałęzi epica, patrz [Epiki](epics.md) |
 | `house guard diff <konkurs> T### [--worktree P]` | czy gałąź zadania zmieniła chronione pliki, `.house/` albo dodała sekrety |
 
 ## Statusy zadania

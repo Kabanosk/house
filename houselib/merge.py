@@ -277,7 +277,7 @@ def merge_task(contest: Path, task_id: str, worktree: Path | None = None,
     notes = [f"protected file not found after merge: {m}" for m in missing]
     notes += [f"{t} was already red on main before this merge: {red_after[t]}" for t in sorted(already_red)]
     notes += [f"{t} is merged/done but has no frozen criteria (not re-checked)" for t in legacy]
-    if wt.resolve().is_relative_to((contest / ".worktrees").resolve()):
+    if wt.parent.name == ".worktrees":
         rm = _git(contest, "worktree", "remove", str(wt))
         if rm.returncode != 0:
             notes.append(f"worktree kept ({rm.stderr.strip()})")

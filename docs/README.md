@@ -8,6 +8,7 @@ Główny opis repo: [`../README.md`](../README.md).
 |---|---|
 | [`modules/contest-workflow.md`](modules/contest-workflow.md) | konkurs od instalacji do zgłoszenia, komendy `/house-*`, stan `.house/` |
 | [`modules/checks-and-merge.md`](modules/checks-and-merge.md) | zamrożone kryteria, `house check`, `house merge` |
+| [`modules/epics.md`](modules/epics.md) | epiki: jeden PR (squash) na temat, Linear przez MCP, `house epic` |
 | [`modules/guard.md`](modules/guard.md) | hooki Claude Code, reguły ochrony |
 | [`modules/review.md`](modules/review.md) | recenzja krzyżowa Claude ↔ Codex |
 | [`modules/experiments.md`](modules/experiments.md) | pętla `house exp` (konkursy optymalizacyjne) |

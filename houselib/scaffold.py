@@ -8,6 +8,7 @@ an existing `.house/` except playbooks and protocols, which are refreshed from `
 """
 import re
 import shutil
+import sys
 from pathlib import Path
 
 from . import HOUSE_ROOT, doctor, registry
@@ -49,7 +50,15 @@ def install_core(contest: Path, root: Path) -> None:
         shutil.copytree(root / "core" / part, house / part, dirs_exist_ok=True)
 
 
-def adopt(name: str, repo: Path, root: Path = HOUSE_ROOT, detect=doctor.detect) -> Path:
+def _apply_repo_settings(contest: Path, repo_settings) -> None:
+    """Call `repo_settings(contest)` when given and print its message to stderr (a failure never aborts)."""
+    if repo_settings is None:
+        return
+    done, message = repo_settings(contest)
+    print(("repo: " if done else "warning: ") + message, file=sys.stderr)
+
+
+def adopt(name: str, repo: Path, root: Path = HOUSE_ROOT, detect=doctor.detect, repo_settings=None) -> Path:
     """Attach an existing contest repo in place: contests/<name> becomes a symlink, .house/ is added, nothing is
     committed (the owner decides on which branch the house files live).
 
@@ -58,6 +67,8 @@ def adopt(name: str, repo: Path, root: Path = HOUSE_ROOT, detect=doctor.detect) 
         repo: Root of an existing git repository; `~` is expanded.
         root: House repo root.
         detect: Callable returning the tools dict (default `doctor.detect`); replace in tests.
+        repo_settings: Callable `(contest path) -> (done, message)` that sets squash-only merging on the GitHub repo
+            (`repo_settings.apply`; the CLI passes it, tests leave it out); the message goes to stderr.
 
     Returns:
         The symlink path `root/contests/<name>`. The repo's `origin` URL (if any) is registered in contests.yaml.
@@ -82,10 +93,12 @@ def adopt(name: str, repo: Path, root: Path = HOUSE_ROOT, detect=doctor.detect) 
     except RuntimeError:
         url = ""
     registry.add(root / "contests.yaml", name, url)
+    _apply_repo_settings(repo, repo_settings)
     return link
 
 
-def new_contest(name: str, repo_url: str | None, root: Path = HOUSE_ROOT, detect=doctor.detect) -> Path:
+def new_contest(name: str, repo_url: str | None, root: Path = HOUSE_ROOT, detect=doctor.detect,
+                repo_settings=None) -> Path:
     """Create a new contest repo and register it.
 
     Args:
@@ -93,6 +106,7 @@ def new_contest(name: str, repo_url: str | None, root: Path = HOUSE_ROOT, detect
         repo_url: Git URL to clone, or None to `git init -b main` an empty repo.
         root: House repo root.
         detect: Callable returning the tools dict (default `doctor.detect`); replace in tests.
+        repo_settings: As in `adopt`; only meaningful when `repo_url` points at an existing GitHub repo.
 
     Returns:
         The contest path `root/contests/<name>`. The repo gets the local git identity of `root`, `.house/`,
@@ -123,4 +137,5 @@ def new_contest(name: str, repo_url: str | None, root: Path = HOUSE_ROOT, detect
     git(contest, "add", ".house", ".gitignore")
     if git(contest, "status", "--porcelain", "--", ".house", ".gitignore").strip():
         git(contest, "commit", "-q", "-m", "chore: scaffold house")
+    _apply_repo_settings(contest, repo_settings)
     return contest

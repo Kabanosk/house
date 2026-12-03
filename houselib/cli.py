@@ -22,6 +22,7 @@ from . import (
     checks,
     context,
     doctor,
+    epic,
     exp,
     export,
     githook,
@@ -33,6 +34,7 @@ from . import (
     notify,
     questions,
     registry,
+    repo_settings,
     scaffold,
     setup,
     signalcli,
@@ -178,11 +180,63 @@ def cmd_merge(args) -> int:
         0 when merged (the message names the final status, `merged` or `done`); 1 when refused or reverted; the
         message explains why.
     """
-    target = contest_dir(args.name)
-    out = merge.merge_task(target, args.task, Path(args.worktree).resolve() if args.worktree else None,
-                           accept_review=args.accept_review)
+    contest = contest_dir(args.name)
+    worktree = Path(args.worktree).resolve() if args.worktree else None
+    try:
+        target = epic.target_for(contest, args.task)
+    except ValueError as e:
+        print(f"refused: {e}", file=sys.stderr)
+        return 1
+    if target != contest and worktree is None:  # epic task: its own worktree stays in the contest's .worktrees
+        try:
+            branch = checks.load_task(contest / ".house", args.task).meta.get("branch")
+        except (ValueError, FileNotFoundError) as e:
+            print(f"refused: {e}", file=sys.stderr)
+            return 1
+        if branch:
+            worktree = contest / ".worktrees" / str(branch).removeprefix("task/")
+    out = merge.merge_task(target, args.task, worktree, accept_review=args.accept_review)
     print(out.message)
     return 0 if out.ok else 1
+
+
+def cmd_epic(args) -> int:
+    """Implement `house epic start|status|ship <name> KEY ...`.
+
+    Args:
+        args: Parsed arguments: `action`, `name`, `key`, and `slug` (start) or `title` (ship).
+
+    Returns:
+        0 on success; 1 when refused or git/gh failed (the message says why).
+    """
+    contest = contest_dir(args.name)
+    try:
+        if args.action == "start":
+            wt, branch = epic.start(contest, args.key, args.arg)
+            print(f"epic {args.key}: branch {branch}, worktree {wt}")
+        elif args.action == "status":
+            for task_id, state in epic.status(contest, args.key) or [("-", "no tasks with this epic")]:
+                print(f"{task_id}  {state}")
+        else:
+            print(epic.ship(contest, args.key, args.arg or args.key))
+    except (ValueError, RuntimeError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_repo_settings(args) -> int:
+    """Implement `house repo-settings <name>`: squash-only merging on the contest's GitHub repo.
+
+    Args:
+        args: Parsed arguments: `name`.
+
+    Returns:
+        0 when the settings were applied; 1 when not (the message says why and what to do by hand).
+    """
+    done, message = repo_settings.apply(contest_dir(args.name))
+    print(message, file=sys.stdout if done else sys.stderr)
+    return 0 if done else 1
 
 
 def cmd_review(args) -> int:
@@ -412,7 +466,7 @@ def cmd_new(args) -> int:
         0 when created; 1 on an invalid name, an existing contest or a git failure.
     """
     try:
-        path = scaffold.new_contest(args.name, args.repo)
+        path = scaffold.new_contest(args.name, args.repo, repo_settings=repo_settings.apply)
     except (ValueError, FileExistsError, RuntimeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
@@ -598,7 +652,7 @@ def cmd_adopt(args) -> int:
     Returns:
         0 when adopted; invalid names, non-repos and existing links raise and `main` reports them with exit code 1.
     """
-    link = scaffold.adopt(args.name, Path(args.path))
+    link = scaffold.adopt(args.name, Path(args.path), repo_settings=repo_settings.apply)
     print(f"adopted {link.resolve()} as {link}")
     print("added .house/ (nothing committed). Choose the branch, then:")
     print(f"  bin/house adapt {args.name}   # generates AGENTS.md, CLAUDE.md, .claude/ and commits them on the CURRENT branch")
@@ -732,6 +786,17 @@ def build_parser() -> argparse.ArgumentParser:
     ad.add_argument("name")
     ad.add_argument("path")
     ad.set_defaults(func=cmd_adopt)
+
+    ep = sub.add_parser("epic", help="epics: one Linear issue = one branch = one PR (`start` slug, `status`, `ship` title)")
+    ep.add_argument("action", choices=["start", "status", "ship"])
+    ep.add_argument("name")
+    ep.add_argument("key", help="Linear issue key, e.g. KAB-12")
+    ep.add_argument("arg", nargs="?", help="start: branch slug; ship: PR title (default: the key)")
+    ep.set_defaults(func=cmd_epic)
+
+    rs = sub.add_parser("repo-settings", help="GitHub repo: squash merge only, branches deleted after merge")
+    rs.add_argument("name")
+    rs.set_defaults(func=cmd_repo_settings)
 
     y = sub.add_parser("yc", help="search the Y Combinator company directory (prior art / market check)")
     y.add_argument("query", nargs="+", help="what the idea does, in plain words")

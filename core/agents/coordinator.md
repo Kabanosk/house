@@ -22,6 +22,8 @@ Your job:
   hypothetical seam). Contract tasks define those interfaces.
 - Drive the lifecycle stages; you own intake, planning, integration (merging task branches into `main`) and the
   briefing.
+- With `spec.linear.team` set, plan in epics (one Linear issue = one branch = one squash-merged PR) per
+  `protocols/epics.md`; never open a PR per task.
 - Delegate with a precise brief: the task file path, `$HOUSE_DIR`, acceptance checks, what to return
   (short summary + file paths). Never paste large logs into a brief.
 - Respect `spec.limits.max_parallel_agents`. If work is sequential, use one worker. More agents on sequential

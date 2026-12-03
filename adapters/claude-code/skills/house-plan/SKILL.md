@@ -15,4 +15,6 @@ Run **stage 3: Plan** of `$HOUSE_DIR/playbooks/lifecycle.md`.
   AGENTS.md title), then commit `.house/`.
 - Contracts (types / API / file formats) first when tasks meet at an interface.
 - Sequential work → one worker. Parallel only for independent tasks, at most `limits.max_parallel_agents`.
+- If `spec.linear.team` is set, group the tasks into epics and set them up in Linear: follow
+  `$HOUSE_DIR/protocols/epics.md` (`epic: KAB-12` in each task, `house epic start`, one PR per epic).
 - Log the chosen decomposition as D-### if it encodes a real choice. Commit `.house/`. Summarize the DAG in Polish.
