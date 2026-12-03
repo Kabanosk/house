@@ -195,6 +195,17 @@ def _tasks(house: Path) -> dict[str, dict]:
     return out
 
 
+def _hours_since(last, now: datetime) -> float | None:
+    """Hours between the ISO 8601 string `last` and `now`; a time without zone is local time; None if unparsable."""
+    try:
+        dt = datetime.fromisoformat(last)
+        if dt.tzinfo is None:
+            dt = dt.astimezone()
+        return (now - dt).total_seconds() / 3600
+    except (ValueError, TypeError):
+        return None
+
+
 def session_start(event: dict) -> str:
     """Build the state summary Claude Code adds to a new session (SessionStart hook).
 
@@ -262,11 +273,8 @@ def session_start(event: dict) -> str:
     except (OSError, ValueError):
         last = None
     if last:
-        try:
-            hours = (datetime.now().astimezone() - datetime.fromisoformat(last)).total_seconds() / 3600
-            lines.append(f"last briefing: {hours:.0f} h ago")
-        except ValueError:
-            pass
+        hours = _hours_since(last, datetime.now().astimezone())
+        lines.append(f"last briefing: {hours:.0f} h ago" if hours is not None else "last briefing: unknown")
     else:
         lines.append("last briefing: never")
     lines += signal_lines[:6]
