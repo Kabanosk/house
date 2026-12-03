@@ -508,11 +508,13 @@ def _push_problem(sub: list[str], cwd: Path, contest: Path) -> str | None:
 def check_bash(command: str, cwd: Path, contest: Path) -> str | None:
     """Decide whether a Bash tool command may run; the first violation found wins.
 
-    The command is split into simple commands (heredoc bodies are ignored, newlines count as `;`). Refuses:
+    The command is split into simple commands (heredoc bodies are ignored, newlines count as `;`). The program of
+    each one is found behind `VAR=x` words and wrappers (`env`, `timeout 5`, `nice -n 5`, `command` …), so
+    `env git push …` or `FOO=1 gh pr merge …` are judged like the bare command. Refuses:
       * writes or deletes of `.house/checks/**` or protected files (see `check_edit`) through redirections
-        (`>`, `>>`, `&>` …), `tee`, `rm`, `mv`, `truncate`, `shred`, `unlink`, `sed -i` / `perl -i`, the destination
-        of `cp` / `install` / `ln`, `git rm` / `git mv`, and `git checkout <rev> --` / `git restore --source`
-        from anything but HEAD (restoring from HEAD is allowed);
+        (`>`, `>>`, `&>` …), `tee`, `rm`, `mv`, `truncate`, `shred`, `unlink`, `sed -i` / `perl -i`
+        (also combined flags such as `sed -Ei`, `perl -pi -e`, `--in-place=.bak`), the destination of `cp` / `install` / `ln`,
+        `git rm` / `git mv`, and `git checkout <rev> --` / `git restore --source` from anything but HEAD (restoring from HEAD is allowed);
       * `git add` / `git commit -a` that would stage a file that looks like a secret (`.env*` except
         `.env.example`, or a key/token pattern);
       * `git push` to a remote not listed in spec `guard.push_allow` (default `["origin"]`) or a force push
@@ -523,6 +525,9 @@ def check_bash(command: str, cwd: Path, contest: Path) -> str | None:
         are the real enforcement of the secret, push and protected-file rules inside task worktrees; this check
         only keeps the agent from removing them.
     Best effort: it understands `git -C dir` and `-c k=v`, but not variables, subshell expansion or scripts.
+    Known limits: wrappers whose flag takes a value (`env -u VAR`, `timeout -s KILL 5`); the command inside
+    `bash -c "…"` / `sh -c` (only partly covered for `signal-cli`); shell variables and subshells. The check in
+    `house merge` (`diff_violations`) is the backstop.
 
     Args:
         command: The shell command line exactly as the Bash tool received it.
