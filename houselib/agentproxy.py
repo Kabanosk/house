@@ -15,6 +15,7 @@ DEFAULT_ALLOW = {"api.anthropic.com", "statsig.anthropic.com", "pypi.org", "file
                  "download.pytorch.org"}
 PORTS = {443}
 HEADER_MAX = 8192
+HEADER_TIMEOUT_S = 10
 IDLE_S = 300
 
 
@@ -30,11 +31,18 @@ class _Handler(socketserver.BaseRequestHandler):
 
     def handle(self) -> None:
         data = b""
-        while b"\r\n\r\n" not in data and len(data) < HEADER_MAX:
-            chunk = self.request.recv(1024)
-            if not chunk:
-                return
-            data += chunk
+        self.request.settimeout(HEADER_TIMEOUT_S)
+        try:
+            while b"\r\n\r\n" not in data and len(data) < HEADER_MAX:
+                chunk = self.request.recv(1024)
+                if not chunk:
+                    return
+                data += chunk
+        except OSError:
+            return
+        if b"\r\n\r\n" not in data:
+            self._reply("431 Request Header Fields Too Large")
+            return
         line = data.split(b"\r\n", 1)[0].decode("latin-1", errors="replace").split()
         if len(line) < 2 or line[0].upper() != "CONNECT":
             self._reply("405 Method Not Allowed")
@@ -52,11 +60,12 @@ class _Handler(socketserver.BaseRequestHandler):
             self._reply("502 Bad Gateway")
             return
         print(f"agentproxy: tunnel {host}:{port}", file=sys.stderr, flush=True)
-        self.request.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
-        rest = data.split(b"\r\n\r\n", 1)[1]
-        if rest:
-            upstream.sendall(rest)
         try:
+            self.request.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
+            rest = data.split(b"\r\n\r\n", 1)[1]
+            if rest:
+                upstream.sendall(rest)
+            self.request.settimeout(None)
             pair = {self.request: upstream, upstream: self.request}
             while True:
                 ready, _, _ = select.select(list(pair), [], [], IDLE_S)

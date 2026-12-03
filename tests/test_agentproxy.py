@@ -2,6 +2,7 @@
 import socket
 import threading
 import unittest
+from unittest import mock
 
 from houselib import agentproxy
 
@@ -55,6 +56,23 @@ class ServeTest(unittest.TestCase):
         reply = self.ask(b"CONNECT allowed.invalid:443 HTTP/1.1\r\nHost: allowed.invalid:443\r\n\r\n")
         self.assertTrue(reply.startswith(b"HTTP/1.1 200"), reply)
         upstream.close()
+
+    def test_oversized_header_gets_431(self):
+        errors = []
+        self.server.handle_error = lambda request, client_address: errors.append(client_address)
+
+        def no_upstream(host, port):
+            raise AssertionError("upstream must not be contacted")
+        self.server.resolve = no_upstream
+        head = b"CONNECT allowed.invalid:443 HTTP/1.1\r\nX: "
+        reply = self.ask(head + b"a" * (agentproxy.HEADER_MAX - len(head)))
+        self.assertTrue(reply.startswith(b"HTTP/1.1 431"), reply)
+        self.assertEqual(errors, [])
+
+    def test_silent_client_is_dropped(self):
+        with (mock.patch.object(agentproxy, "HEADER_TIMEOUT_S", 0.2),
+              socket.create_connection(("127.0.0.1", self.port), timeout=2) as s):
+            self.assertEqual(s.recv(200), b"")
 
 
 if __name__ == "__main__":
