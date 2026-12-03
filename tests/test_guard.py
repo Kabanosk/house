@@ -79,6 +79,21 @@ class GuardTest(unittest.TestCase):
         (self.wt / "cfg.py").write_text("X = 1\n")
         self.assertIsNone(guard.check_bash("git add cfg.py && git commit -m ok", self.wt, self.c))
 
+    def test_git_add_secret_from_subdir(self):
+        (self.wt / ".gitignore").write_text("")
+        sub = self.wt / "sub"
+        sub.mkdir()
+        (sub / "cfg.py").write_text('API_KEY = "sk-abcdefghijklmnopqrstuvwxyz123456"\n')
+        for cmd in ("git add -A", "git add .", "git add cfg.py"):
+            self.assertIsNotNone(guard.check_bash(cmd, sub, self.c), cmd)
+        self.assertIsNotNone(guard.check_bash("git add sub/cfg.py", self.wt, self.c))
+        git(self.wt, "add", "-N", "sub/cfg.py")
+        self.assertIsNotNone(guard.check_bash("git commit -am x", sub, self.c))
+        (sub / "cfg.py").unlink()
+        git(self.wt, "reset", "-q")
+        (sub / "clean.py").write_text("X = 1\n")
+        self.assertIsNone(guard.check_bash("git add clean.py", sub, self.c))
+
     def test_gh_pr_merge_only_squash(self):
         self.assertIsNone(guard.check_bash("gh pr merge 7 --squash", self.c, self.c))
         self.assertIsNone(guard.check_bash("gh pr merge 7 -s --delete-branch", self.c, self.c))

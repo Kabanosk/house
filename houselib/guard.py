@@ -403,6 +403,11 @@ def _status(cwd: Path) -> list[tuple[str, str]]:
     return result
 
 
+def _toplevel(cwd: Path) -> Path:
+    """Root of the git checkout `cwd` is in (the base of the paths `git status` prints); `cwd` when not a repo."""
+    return Path(_git(cwd, "rev-parse", "--show-toplevel").stdout.strip() or cwd).resolve()
+
+
 def _staging_candidates(sub: list[str], cwd: Path) -> list[str]:
     """List changed paths that `git add ...` / `git commit -a` (given as `sub` = [name, args…]) would stage."""
     name = sub[0] if sub else ""
@@ -418,7 +423,7 @@ def _staging_candidates(sub: list[str], cwd: Path) -> list[str]:
         return []
     if any(o in ("-A", "--all", "-u", "--update") for o in opts) or "." in paths or not paths:
         return [p for code, p in status if not (code == "??" and ("-u" in opts or "--update" in opts))]
-    top = Path(_git(cwd, "rev-parse", "--show-toplevel").stdout.strip() or cwd).resolve()
+    top = _toplevel(cwd)
     rels = [str((cwd / p).resolve().relative_to(top)) if (cwd / p).resolve().is_relative_to(top) else p
             for p in paths]
     return [p for _, p in status if any(p == r or p.startswith(r.rstrip("/") + "/") for r in rels)]
@@ -510,7 +515,8 @@ def check_bash(command: str, cwd: Path, contest: Path) -> str | None:
                     a.startswith("-") and not a.startswith("--") and "n" in a for a in sub[1:])):
                 return HOOKS_REASON
             if sub[:1] in (["add"], ["commit"]):
-                bad = [p for p in _staging_candidates(sub, gcwd) if _secret_file(gcwd / p)]
+                top = _toplevel(gcwd)
+                bad = [p for p in _staging_candidates(sub, gcwd) if _secret_file(top / p)]
                 if bad:
                     return "would commit secrets: " + ", ".join(bad) + " (keep keys in an ignored .env)"
             if sub[:1] == ["push"]:
