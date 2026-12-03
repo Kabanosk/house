@@ -460,7 +460,12 @@ def prepare(job: Job) -> Path:
     for a in (trigger or {}).get("attachments") or []:
         src = Path(str(a.get("path") or ""))
         if a.get("path") and src.is_file():
-            shutil.copyfile(src, jd / "in" / Path(str(a.get("filename") or src.name)).name)
+            name = signalstore.safe_name(str(a.get("filename") or src.name))
+            path, n = jd / "in" / name, 1
+            while path.exists():
+                n += 1
+                path = jd / "in" / f"{Path(name).stem}-{n}{Path(name).suffix}"
+            shutil.copyfile(src, path)
     return wt
 
 
