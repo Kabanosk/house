@@ -326,6 +326,16 @@ def _git_parts(seg: list[str], cwd: Path) -> tuple[list[str], Path]:
     return args[i:], cwd
 
 
+SED_INPLACE_RE = re.compile(r"-[nsErzub]*i")
+PERL_INPLACE_RE = re.compile(r"-[lanpsuUcwWtTSdDE0-9]*i")
+
+
+def _inplace(cmd: str, args: list[str]) -> bool:
+    """Tell whether `sed` / `perl` arguments ask for in-place editing (`-i`, `-i.bak`, `-Ei`, `-pi`, `--in-place[=x]`)."""
+    rx = SED_INPLACE_RE if cmd == "sed" else PERL_INPLACE_RE
+    return any(a == "--in-place" or (cmd == "sed" and a.startswith("--in-place=")) or rx.match(a) for a in args)
+
+
 def _written_paths(seg: list[str], cwd: Path) -> list[tuple[str, Path]]:
     """(path, cwd it is relative to) for paths a shell segment writes or deletes (best effort)."""
     out = [(seg[i + 1], cwd) for i, t in enumerate(seg[:-1]) if t in REDIRECTS]
@@ -336,8 +346,9 @@ def _written_paths(seg: list[str], cwd: Path) -> list[tuple[str, Path]]:
     files = [a for a in args[1:] if not a.startswith("-")]
     if cmd in ("tee", "rm", "mv", "truncate", "shred", "unlink"):
         out += [(f, cwd) for f in files]
-    elif cmd in ("sed", "perl") and any(a.startswith("-i") or a == "--in-place" for a in args[1:]):
-        writes = files[1:] if cmd == "sed" and not any(a in ("-e", "-f") for a in args) else files
+    elif cmd in ("sed", "perl") and _inplace(cmd, args[1:]):
+        scripted = any(a in ("-e", "-f") or a.startswith(("--expression", "--file")) for a in args[1:])
+        writes = files[1:] if cmd == "sed" and not scripted else files
         out += [(f, cwd) for f in writes]
     elif cmd in ("cp", "install", "ln") and files:
         out.append((files[-1], cwd))

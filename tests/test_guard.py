@@ -65,6 +65,15 @@ class GuardTest(unittest.TestCase):
         for cmd in ("cat test_a.py", "python3 -m pytest test_a.py", "cp test_a.py /tmp/copy.py", "grep x test_a.py"):
             self.assertIsNone(guard.check_bash(cmd, self.wt, self.c), cmd)
 
+    def test_inplace_flag_forms(self):
+        for cmd in ("sed -Ei s/a/b/ test_a.py", "sed -ni 1p test_a.py", "sed -i.bak s/a/b/ test_a.py",
+                    "sed --in-place=.bak s/a/b/ test_a.py", "sed -i --expression=s/a/b/ test_a.py other.py",
+                    "perl -pi -e s/a/b/ test_a.py", "perl -lpi -e 1 test_a.py", "perl -i.bak -pe 1 test_a.py"):
+            self.assertIsNotNone(guard.check_bash(cmd, self.wt, self.c), cmd)
+        for cmd in ("sed -n s/a/b/p test_a.py", 'perl -MList::Util=sum -e "print 1" test_a.py',
+                    "sed -i s/a/b/ other.py", "grep -i x test_a.py"):
+            self.assertIsNone(guard.check_bash(cmd, self.wt, self.c), cmd)
+
     def test_git_add_secrets(self):
         (self.wt / ".env").write_text("KEY=1\n")  # .env* is in the contest .gitignore
         self.assertIsNone(guard.check_bash("git add -A", self.wt, self.c))
