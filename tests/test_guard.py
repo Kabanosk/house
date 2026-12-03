@@ -87,6 +87,31 @@ class GuardTest(unittest.TestCase):
             self.assertIsNotNone(guard.check_bash(cmd, self.c, self.c), cmd)
         self.assertIsNone(guard.check_bash("gh pr view 7", self.c, self.c))
 
+    def test_gh_pr_merge_found_behind_prefixes(self):
+        for cmd in ("env gh pr merge 7", "FOO=1 gh pr merge 7 --merge", "/usr/bin/gh pr merge 7 --rebase",
+                    "timeout 5 gh pr merge 7"):
+            self.assertIsNotNone(guard.check_bash(cmd, self.c, self.c), cmd)
+        for cmd in ("env gh pr merge 7 --squash", "FOO=1 gh pr view 7"):
+            self.assertIsNone(guard.check_bash(cmd, self.c, self.c), cmd)
+
+    def test_git_found_behind_prefixes(self):
+        for pre in ("FOO=1 ", "/usr/bin/", "env ", "command ", "timeout 5 "):
+            cmd = pre + "git push public main"
+            self.assertIsNotNone(guard.check_bash(cmd, self.wt, self.c), cmd)
+        (self.wt / ".gitignore").write_text("")
+        (self.wt / "cfg.py").write_text('API_KEY = "sk-abcdefghijklmnopqrstuvwxyz123456"\n')
+        for pre in ("FOO=1 ", "/usr/bin/", "env ", "command ", "timeout 5 "):
+            self.assertIsNotNone(guard.check_bash(pre + "git add -A", self.wt, self.c), pre)
+        (self.wt / "cfg.py").unlink()
+
+    def test_writes_found_behind_prefixes(self):
+        for cmd in ("env rm test_a.py", "timeout 5 rm test_a.py", "FOO=1 sed -i s/a/b/ test_a.py",
+                    "nice -n 5 mv test_a.py b.py", "> test_a.py env true"):
+            self.assertIsNotNone(guard.check_bash(cmd, self.wt, self.c), cmd)
+        for cmd in ("env FOO=1 python3 -m pytest test_a.py", "timeout 5 cat test_a.py",
+                    "FOO=1 git push origin task/T001-x"):
+            self.assertIsNone(guard.check_bash(cmd, self.wt, self.c), cmd)
+
     def test_git_push_rules(self):
         self.assertIsNone(guard.check_bash("git push origin task/T001-x", self.wt, self.c))
         self.assertIsNotNone(guard.check_bash("git push public main", self.c, self.c))

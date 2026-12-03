@@ -329,7 +329,7 @@ def _git_parts(seg: list[str], cwd: Path) -> tuple[list[str], Path]:
 def _written_paths(seg: list[str], cwd: Path) -> list[tuple[str, Path]]:
     """(path, cwd it is relative to) for paths a shell segment writes or deletes (best effort)."""
     out = [(seg[i + 1], cwd) for i, t in enumerate(seg[:-1]) if t in REDIRECTS]
-    args = [t for i, t in enumerate(seg) if t not in REDIRECTS and (i == 0 or seg[i - 1] not in REDIRECTS)]
+    args = _argv(seg)
     if not args:
         return out
     cmd = Path(args[0]).name
@@ -342,7 +342,7 @@ def _written_paths(seg: list[str], cwd: Path) -> list[tuple[str, Path]]:
     elif cmd in ("cp", "install", "ln") and files:
         out.append((files[-1], cwd))
     elif cmd == "git":
-        sub, gcwd = _git_parts(seg, cwd)
+        sub, gcwd = _git_parts(args, cwd)
         rest = sub[1:]
         if sub[:1] in (["rm"], ["mv"]):
             out += [(a, gcwd) for a in rest if not a.startswith("-") and a != "--"]
@@ -499,12 +499,13 @@ def check_bash(command: str, cwd: Path, contest: Path) -> str | None:
                 reason = check_edit(rel, contest)
                 if reason:
                     return reason
-        if seg[0] == "gh" and seg[1:3] == ["pr", "merge"]:
-            flags = set(seg[3:])
+        argv = _argv(seg)
+        if argv and Path(argv[0]).name == "gh" and argv[1:3] == ["pr", "merge"]:
+            flags = set(argv[3:])
             if "--squash" not in flags and not flags & {"-s"} or flags & {"--merge", "-m", "--rebase", "-r"}:
                 return SQUASH_REASON
-        if seg[0] == "git":
-            sub, gcwd = _git_parts(seg, cwd)
+        if argv and Path(argv[0]).name == "git":
+            sub, gcwd = _git_parts(argv, cwd)
             if "--no-verify" in sub or (sub[:1] == ["commit"] and any(
                     a.startswith("-") and not a.startswith("--") and "n" in a for a in sub[1:])):
                 return HOOKS_REASON
@@ -541,6 +542,28 @@ SIGNAL_FILES_REASON = ("signal-cli's files mix private chats with groups; agents
 CONFIG_REASON = ("house configuration (~/.config/house) is changed only by the human; groups: `house signal "
                  "allow/deny` in a terminal")
 READ_TOOLS = {"Read", "Grep", "Glob"}
+
+
+def _unwrap(seg: list[str], wrappers=WRAPPERS) -> int:
+    """Index of the program a simple command runs: skips `VAR=x` words and wrappers (`env`, `timeout 5`,
+    `nice -n 5`, …) together with their flags and a numeric duration argument. May return `len(seg)`."""
+    i = 0
+    while i < len(seg):
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", seg[i]):
+            i += 1
+        elif Path(seg[i]).name in wrappers:
+            i += 1
+            while i < len(seg) and (seg[i].startswith("-") or re.fullmatch(r"[\d.]+[smhd]?", seg[i])):
+                i += 1
+        else:
+            break
+    return i
+
+
+def _argv(seg: list[str]) -> list[str]:
+    """The simple command without redirections (operator and target) and without the `VAR=x` / wrapper prefix."""
+    argv = [t for i, t in enumerate(seg) if t not in REDIRECTS and (i == 0 or seg[i - 1] not in REDIRECTS)]
+    return argv[_unwrap(argv):]
 
 
 def _expand(path: str, base: Path, home: Path) -> Path:
@@ -630,16 +653,7 @@ def _human_only_command(command: str) -> bool:
 def _runs_signal_cli(seg: list[str]) -> bool:
     """Tell whether a simple command runs signal-cli: as the command (after `VAR=x` and wrappers such as
     `timeout 5`, `env`, `script -qc`), or inside a quoted command string (`bash -c "signal-cli …"`)."""
-    i = 0
-    while i < len(seg):
-        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", seg[i]):
-            i += 1
-        elif Path(seg[i]).name in WRAPPERS:
-            i += 1
-            while i < len(seg) and (seg[i].startswith("-") or re.fullmatch(r"[\d.]+[smhd]?", seg[i])):
-                i += 1
-        else:
-            break
+    i = _unwrap(seg)
     if i < len(seg) and Path(seg[i]).name == "signal-cli":
         return True
     return any(" " in t and INNER_SIGNAL_CLI_RE.search(t) for t in seg)
@@ -656,16 +670,7 @@ JOB_REASON = ("Signal job: {what}. The job works only inside its worktree, witho
 
 def _command_name(seg: list[str]) -> tuple[str, list[str]]:
     """The program a simple command runs (after `VAR=x` and wrappers such as `timeout 5`) and its arguments."""
-    i = 0
-    while i < len(seg):
-        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", seg[i]):
-            i += 1
-        elif Path(seg[i]).name in WRAPPERS - {"sudo"}:
-            i += 1
-            while i < len(seg) and (seg[i].startswith("-") or re.fullmatch(r"[\d.]+[smhd]?", seg[i])):
-                i += 1
-        else:
-            break
+    i = _unwrap(seg, WRAPPERS - {"sudo"})
     return (Path(seg[i]).name, seg[i + 1:]) if i < len(seg) else ("", [])
 
 
