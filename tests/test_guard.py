@@ -74,6 +74,13 @@ class GuardTest(unittest.TestCase):
                     "sed -i s/a/b/ other.py", "grep -i x test_a.py"):
             self.assertIsNone(guard.check_bash(cmd, self.wt, self.c), cmd)
 
+    def test_quoted_heredoc_marker_is_not_a_heredoc(self):
+        self.assertIsNotNone(guard.check_bash("echo '<<A'\nrm test_a.py\nA", self.wt, self.c))
+        self.assertIsNotNone(guard.check_bash("cat <<EOF > test_a.py\nbody\nEOF", self.wt, self.c))
+        self.assertIsNone(guard.check_bash("cat <<EOF\nrm test_a.py\nEOF", self.wt, self.c))
+        self.assertIsNone(guard.check_bash("cat <<-EOF\n\trm test_a.py\n\tEOF", self.wt, self.c))
+        self.assertIsNotNone(guard.check_bash("cat <<<x\nrm test_a.py", self.wt, self.c))
+
     def test_git_add_secrets(self):
         (self.wt / ".env").write_text("KEY=1\n")  # .env* is in the contest .gitignore
         self.assertIsNone(guard.check_bash("git add -A", self.wt, self.c))

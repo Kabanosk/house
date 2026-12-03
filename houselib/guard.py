@@ -266,24 +266,51 @@ def check_edit(rel: str, contest: Path) -> str | None:
 _HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|$)", re.DOTALL)
 
 
+def _quote_step(ch: str, quote: str | None, escaped: bool) -> tuple[str | None, bool]:
+    """Advance the shell quote state by one character: returns the new (open quote or None, escaped)."""
+    if escaped:
+        return quote, False
+    if ch == "\\" and quote != "'":
+        return quote, True
+    if quote:
+        return (None if ch == quote else quote), False
+    return (ch if ch in "\"'" else None), False
+
+
+def _in_quotes(text: str, pos: int) -> bool:
+    """Tell whether position `pos` of `text` is inside a quoted string (or right after a backslash)."""
+    quote, escaped = None, False
+    for ch in text[:pos]:
+        quote, escaped = _quote_step(ch, quote, escaped)
+    return quote is not None or escaped
+
+
+def _strip_heredocs(command: str) -> str:
+    """Remove heredoc bodies; a `<<WORD` inside quotes or part of a here-string (`<<<`) opens no heredoc."""
+    out, pos = [], 0
+    while True:
+        m = _HEREDOC_RE.search(command, pos)
+        if not m:
+            break
+        if _in_quotes(command, m.start()) or command[max(m.start() - 1, 0):m.start()] == "<":
+            out.append(command[pos:m.start() + 2])
+            pos = m.start() + 2
+            continue
+        out.append(command[pos:m.start()] + m.group(0).split("\n", 1)[0])
+        pos = m.end()
+    return "".join(out) + command[pos:]
+
+
 def _normalize(command: str) -> str:
     """Drop heredoc bodies (data, not commands) and turn unquoted newlines into `;`."""
-    command = _HEREDOC_RE.sub(lambda m: m.group(0).split("\n", 1)[0], command)
+    command = _strip_heredocs(command)
     out, quote, escaped = [], None, False
     for ch in command:
-        if escaped:
-            escaped = False
-        elif ch == "\\" and quote != "'":
-            escaped = True
-        elif quote:
-            if ch == quote:
-                quote = None
-        elif ch in "\"'":
-            quote = ch
-        elif ch == "\n":
+        if ch == "\n" and not escaped and quote is None:
             out.append(" ; ")
             continue
         out.append(ch)
+        quote, escaped = _quote_step(ch, quote, escaped)
     return "".join(out)
 
 
