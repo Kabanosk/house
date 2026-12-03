@@ -42,6 +42,7 @@ napisz „jak tam”. Pełna lista komend i kroków: [Konkurs krok po kroku](doc
 |---|---|---|
 | Konkurs krok po kroku | instalacja, komendy `/house-*`, stan `.house/`, eksport | [`contest-workflow.md`](docs/modules/contest-workflow.md) |
 | Sprawdzenia i bramka scalania | `house check`, `house merge`, statusy zadań | [`checks-and-merge.md`](docs/modules/checks-and-merge.md) |
+| Epiki i Linear | jeden epic = jeden PR (squash), `house epic`, MCP Linear | [`epics.md`](docs/modules/epics.md) |
 | Ochrona | hooki Claude Code, reguły guarda | [`guard.md`](docs/modules/guard.md) |
 | Recenzja krzyżowa | `house review`, Claude ↔ Codex | [`review.md`](docs/modules/review.md) |
 | Pętla eksperymentów | `house exp` w konkursach optymalizacyjnych | [`experiments.md`](docs/modules/experiments.md) |

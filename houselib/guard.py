@@ -206,6 +206,8 @@ def _git_internal(rel: str) -> bool:
     return rel == ".git/config" or rel.startswith(".git/hooks/") or rel.endswith("/config.worktree")
 
 
+SQUASH_REASON = ("pull requests land on the main branch as one squash commit: use `gh pr merge --squash` "
+                 "(merge commits and rebase merges are switched off in the repo settings)")
 HOOKS_REASON = ("git hooks (pre-commit, pre-push) enforce the guard rules inside task worktrees; "
                 "`--no-verify`, `core.hooksPath` and edits of `.git/hooks` or `.git/config` are for the human")
 HOOKSPATH_RE = re.compile(r"core\.hookspath", re.IGNORECASE)
@@ -472,6 +474,7 @@ def check_bash(command: str, cwd: Path, contest: Path) -> str | None:
         `.env.example`, or a key/token pattern);
       * `git push` to a remote not listed in spec `guard.push_allow` (default `["origin"]`) or a force push
         (`--force`, `--force-with-lease`, `-f`, `+ref`) to the contest's main branch;
+      * `gh pr merge` without `--squash`, or with `--merge` / `--rebase` (an epic is one PR, one squash commit);
       * switching the git hooks off: `--no-verify` (also `git commit -n`), any mention of `core.hooksPath` other than
         a read (`--get`, `--list`), writes to `.git/hooks/**` or `.git/config`. The hooks themselves (`githook.py`)
         are the real enforcement of the secret, push and protected-file rules inside task worktrees; this check
@@ -496,6 +499,10 @@ def check_bash(command: str, cwd: Path, contest: Path) -> str | None:
                 reason = check_edit(rel, contest)
                 if reason:
                     return reason
+        if seg[0] == "gh" and seg[1:3] == ["pr", "merge"]:
+            flags = set(seg[3:])
+            if "--squash" not in flags and not flags & {"-s"} or flags & {"--merge", "-m", "--rebase", "-r"}:
+                return SQUASH_REASON
         if seg[0] == "git":
             sub, gcwd = _git_parts(seg, cwd)
             if "--no-verify" in sub or (sub[:1] == ["commit"] and any(

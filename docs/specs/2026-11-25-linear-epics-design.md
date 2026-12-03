@@ -1,6 +1,6 @@
 # Linear i epiki zamiast PR-a na zadanie
 
-Status: szkic do akceptacji.
+Status: zaimplementowane w tym PR-ze (moduł: [`docs/modules/epics.md`](../modules/epics.md)). Odstępstwa od szkicu: gałąź epica scala zadania w worktree epica (`house merge` dostaje je przez `epic.target_for`), `house adapt` tylko wypisuje komendy MCP, a statusy zadań epica są w gałęzi epica do czasu scalenia PR-a.
 
 ## Problem
 

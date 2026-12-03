@@ -79,6 +79,14 @@ class GuardTest(unittest.TestCase):
         (self.wt / "cfg.py").write_text("X = 1\n")
         self.assertIsNone(guard.check_bash("git add cfg.py && git commit -m ok", self.wt, self.c))
 
+    def test_gh_pr_merge_only_squash(self):
+        self.assertIsNone(guard.check_bash("gh pr merge 7 --squash", self.c, self.c))
+        self.assertIsNone(guard.check_bash("gh pr merge 7 -s --delete-branch", self.c, self.c))
+        for cmd in ("gh pr merge 7", "gh pr merge 7 --merge", "gh pr merge 7 --rebase", "gh pr merge 7 -m",
+                    "gh pr merge 7 --squash --rebase"):
+            self.assertIsNotNone(guard.check_bash(cmd, self.c, self.c), cmd)
+        self.assertIsNone(guard.check_bash("gh pr view 7", self.c, self.c))
+
     def test_git_push_rules(self):
         self.assertIsNone(guard.check_bash("git push origin task/T001-x", self.wt, self.c))
         self.assertIsNotNone(guard.check_bash("git push public main", self.c, self.c))

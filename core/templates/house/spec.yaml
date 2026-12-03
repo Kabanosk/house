@@ -73,6 +73,10 @@ notify:             # powiadomienia Signal (house notify / ask / inbox); konfigu
   alias: null       # krótki skrót konkursu w wiadomościach, np. fr; unikalny wśród trwających konkursów
   signal_group: null  # nazwa grupy Signal drużyny; null = tylko Twoja „Notatka do siebie”
 
+linear:             # Linear (oficjalny MCP): epiki = parent issues, jeden Project na konkurs
+  team: null        # prefiks teamu, np. KAB; null = bez Lineara (zadania jak dotąd, bez epików)
+  project: null     # nazwa Projectu konkursu w Linearze
+
 guard:              # ochrona (hooki + house guard diff)
   push_allow: [origin]  # remote'y, na które wolno pushować
 

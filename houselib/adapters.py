@@ -19,7 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import HOUSE_ROOT, doctor, githook, gitutil, manifest
+from . import HOUSE_ROOT, doctor, githook, gitutil, manifest, spec
 from .fm import parse_frontmatter
 from .gitutil import git
 from .scaffold import install_core
@@ -425,6 +425,26 @@ class AdaptResult:
     warnings: list[str] = field(default_factory=list)
 
 
+LINEAR_MCP_URL = "https://mcp.linear.app/mcp"
+
+
+def linear_hints(contest: Path) -> list[str]:
+    """Setup lines for the Linear MCP server when `spec.linear.team` is set (empty otherwise).
+
+    House never writes tokens or MCP configs: the owner runs the commands once and logs in with OAuth.
+    """
+    try:
+        team = spec.get(spec.load_spec(contest / ".house"), "linear.team")
+    except (OSError, ValueError):
+        return []
+    if not team:
+        return []
+    return [f"Linear ({team}): connect the official MCP once, then log in (OAuth):",
+            f"  Claude Code: claude mcp add --transport http linear-server {LINEAR_MCP_URL}   (then /mcp)",
+            f"  Codex:       codex mcp add linear --url {LINEAR_MCP_URL}   "
+            "(needs experimental_use_rmcp_client = true in ~/.codex/config.toml)"]
+
+
 def adapt(contest: Path, root: Path = HOUSE_ROOT, detect=doctor.detect) -> AdaptResult:
     """Generate and install all tool-specific files for a contest, then commit the ones house owns.
 
@@ -457,4 +477,5 @@ def adapt(contest: Path, root: Path = HOUSE_ROOT, detect=doctor.detect) -> Adapt
     write_local_settings(contest, root)
     hooks = githook.install(contest, root)
     warnings += hooks.problems
+    warnings += linear_hints(contest)
     return AdaptResult([contest / rel for rel in res.written], warnings)
