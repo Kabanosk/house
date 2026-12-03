@@ -160,6 +160,17 @@ class GuardTest(unittest.TestCase):
         found = guard.diff_violations(self.c, "T001", self.wt)
         self.assertTrue(any("test_a.py" in v for v in found), found)
 
+    def test_non_ascii_names_checked(self):
+        (self.wt / ".house").mkdir(exist_ok=True)
+        (self.wt / ".house/zażółć.txt").write_text("x\n")
+        (self.wt / "klucz-żółw.py").write_text('API_KEY = "sk-abcdefghijklmnopqrstuvwxyz123456"\n')
+        git(self.wt, "add", "-f", ".house/zażółć.txt", "klucz-żółw.py")
+        git(self.wt, "commit", "-qm", "polskie nazwy")
+        found = guard.diff_violations(self.c, "T001", self.wt)
+        self.assertTrue(any(".house/zażółć.txt" in v and ".house/ files" in v for v in found), found)
+        self.assertTrue(any("klucz-żółw.py" in v and "held a secret" in v for v in found), found)
+        self.assertTrue(any("klucz-żółw.py" in v and "looks like a secret" in v for v in found), found)
+
     def test_frozen_tampering(self):
         import json
         cf = self.c / ".house/checks/T001.json"

@@ -836,7 +836,8 @@ def _secrets_in_history(repo: Path, base: str) -> list[str]:
     """Paths that looked like secrets in ANY commit of base..HEAD (a later deletion does not remove them)."""
     found: set[str] = set()
     for commit in _git(repo, "rev-list", f"{base}..HEAD").stdout.split():
-        names = _git(repo, "show", "--name-only", "--diff-filter=AM", "--format=", commit).stdout.splitlines()
+        names = _git(repo, "-c", "core.quotePath=false", "show", "--name-only", "--diff-filter=AM", "--format=", "-z",
+                     commit).stdout.split("\0")
         for rel in filter(None, names):
             name = Path(rel).name
             if name.startswith(".env") and name != ".env.example":
@@ -868,7 +869,8 @@ def diff_violations(contest: Path, task_id: str, worktree: Path) -> list[str]:
     """
     main_head = _git(contest, "rev-parse", "HEAD").stdout.strip()
     base = _git(worktree, "merge-base", main_head, "HEAD").stdout.strip() or main_head
-    changed = set(filter(None, _git(worktree, "diff", "--name-only", base, "HEAD").stdout.splitlines()))
+    changed = set(filter(None, _git(worktree, "-c", "core.quotePath=false", "diff", "--name-only", "-z", base,
+                                    "HEAD").stdout.split("\0")))
     changed |= {p for _, p in _status(worktree)}
     found = []
     for rel, owner in protected_paths(contest).items():
