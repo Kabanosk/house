@@ -32,7 +32,7 @@ from pathlib import Path
 
 from . import HOUSE_ROOT, checks, guard, merge
 from . import spec as specmod
-from .fm import parse_frontmatter, set_fields
+from .common.fm import parse_frontmatter, set_fields
 
 MIN_FREE_GB, WARN_FREE_GB = 5, 10
 MAX_ATTEMPTS, MAX_CONSECUTIVE_FAILURES = 3, 5

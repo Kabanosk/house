@@ -9,8 +9,8 @@ false positive; `dest` must be missing or empty.
 import shutil
 from pathlib import Path
 
+from .common.gitutil import git, identity, set_identity
 from .common.secrets import has_secret
-from .gitutil import git, identity, set_identity
 
 EXCLUDED_DIRS = {".house", ".claude", ".cursor", ".codex"}
 EXCLUDED_FILES = {"AGENTS.md", "CLAUDE.md"}

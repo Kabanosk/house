@@ -1,6 +1,6 @@
 import unittest
 
-from houselib.fm import parse_frontmatter, parse_scalar, set_fields
+from houselib.common.fm import parse_frontmatter, parse_scalar, set_fields
 
 
 class ParseFrontmatterTest(unittest.TestCase):

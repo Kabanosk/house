@@ -10,7 +10,7 @@ file gives `{}`), so a lookup always needs a default for absent keys.
 """
 from pathlib import Path
 
-from .fm import parse_mapping
+from .common.fm import parse_mapping
 
 
 def _strip_comment(line: str) -> str:

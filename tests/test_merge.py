@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from houselib import checks, merge, scaffold
-from houselib.fm import parse_frontmatter
+from houselib.common.fm import parse_frontmatter
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 CALC_OK = "def add(a, b):\n    return a + b\n"
@@ -153,7 +153,7 @@ class MergeTest(unittest.TestCase):
         (wt / "calc.py").write_text(CALC_OK)
         git(wt, "commit", "-qam", "fix")
         tf = next((self.house / "tasks").glob("T002-*.md"))
-        from houselib.fm import set_fields
+        from houselib.common.fm import set_fields
         tf.write_text(set_fields(tf.read_text(), {"status": "review"}))
         out = merge.merge_task(self.c, "T002")
         self.assertTrue(out.ok, out.message)

@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from . import HOUSE_ROOT, doctor, registry
-from .gitutil import git, identity, set_identity
+from .common.gitutil import git, identity, set_identity
 
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 

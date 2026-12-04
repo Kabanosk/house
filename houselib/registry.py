@@ -7,7 +7,7 @@ Used by: `house new`, `house adopt` (register a contest), `house sync` (clone mi
 from pathlib import Path
 
 from . import HOUSE_ROOT
-from .fm import parse_mapping
+from .common.fm import parse_mapping
 
 DEFAULT_ROOT = HOUSE_ROOT
 
@@ -82,7 +82,7 @@ def sync(root: Path) -> list[str]:
     Raises:
         RuntimeError: A git clone failed.
     """
-    from .gitutil import git, identity, set_identity
+    from .common.gitutil import git, identity, set_identity
 
     user, email = identity(root)
     cloned = []

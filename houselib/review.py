@@ -24,7 +24,7 @@ from pathlib import Path
 
 from . import checks
 from . import spec as specmod
-from .fm import parse_frontmatter
+from .common.fm import parse_frontmatter
 
 DEFAULT_BUDGET = 4
 DEFAULT_MINUTES = 20

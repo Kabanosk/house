@@ -438,7 +438,8 @@ def prepare(job: Job) -> Path:
     The context holds only this chat (last 30 messages); the attachments of the request message are copied to
     `.house-job/in/`. `.house-job/` and `.worktrees/` are excluded from git.
     """
-    from . import gitutil, signalread, signalstore
+    from . import signalread, signalstore
+    from .common import gitutil
     repo, wt, branch = Path(job.repo), worktree_of(job), f"signal/{job.id}"
     gitutil.exclude(repo, ".worktrees/")
     if not wt.exists():

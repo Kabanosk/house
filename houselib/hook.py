@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import exp, guard
 from . import spec as specmod
-from .fm import parse_frontmatter
+from .common.fm import parse_frontmatter
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 

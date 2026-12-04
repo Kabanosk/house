@@ -29,7 +29,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 
-from .fm import parse_frontmatter
+from .common.fm import parse_frontmatter
 
 DEFAULT_TIMEOUT = 600
 INIT_TIMEOUT = 300

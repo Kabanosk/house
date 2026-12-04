@@ -25,7 +25,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .checks import _next_decision_id
-from .fm import parse_frontmatter, set_fields
+from .common.fm import parse_frontmatter, set_fields
 
 HEADER_RE = re.compile(r"^##\s+(Q-\d+)\s+\[([^\]]*)\]\s*(.*?)\s*$", re.MULTILINE)
 FIELD_RE = re.compile(r"^-\s+\*\*\s*([^*:]+?)\s*:?\s*\*\*\s*:?\s*(.*?)\s*$", re.MULTILINE)

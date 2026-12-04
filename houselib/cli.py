@@ -627,7 +627,7 @@ def cmd_setup(args) -> int:
     tools = doctor.detect()
     print(doctor.summary(tools))
     try:
-        from .gitutil import git
+        from .common.gitutil import git
         git(HOUSE_ROOT, "config", "--local", "user.email")
     except RuntimeError:
         print("! set your git identity in this repo: git config user.name \"…\"; git config user.email \"…\"")

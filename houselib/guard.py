@@ -25,8 +25,8 @@ import subprocess
 from pathlib import Path
 
 from . import spec as specmod
+from .common.fm import parse_frontmatter
 from .common.secrets import SECRET_RES
-from .fm import parse_frontmatter
 
 CONTROL = {"&&", "||", ";", "|", "&", ";;"}
 REDIRECTS = {">", ">>", ">|", "&>", "&>>", "1>", "2>"}

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from houselib import HOUSE_ROOT, adapters, scaffold
-from houselib.fm import parse_frontmatter
+from houselib.common.fm import parse_frontmatter
 from tests.helpers import FAKE_TOOLS, make_root
 
 SKILLS = HOUSE_ROOT / "adapters/claude-code/skills"

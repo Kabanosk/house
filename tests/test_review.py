@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from houselib import checks, merge, review, scaffold
-from houselib.fm import set_fields
+from houselib.common.fm import set_fields
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 GOOD = ("1. MAJOR calc.py:2 — subtraction instead of addition\n2. NIT calc.py:1 — missing docstring\n"

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from houselib import checks, epic, merge, scaffold
-from houselib.fm import parse_frontmatter
+from houselib.common.fm import parse_frontmatter
 from tests.helpers import FAKE_TOOLS, git, make_root
 from tests.test_merge import CALC_OK, TEST_CALC
 

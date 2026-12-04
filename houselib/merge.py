@@ -25,7 +25,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import checks, guard, review
-from .fm import parse_frontmatter, set_fields
+from .common.fm import parse_frontmatter, set_fields
 
 FINISHED = ("merged", "done")
 

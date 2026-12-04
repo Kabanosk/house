@@ -13,7 +13,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from .fm import parse_frontmatter
+from .common.fm import parse_frontmatter
 
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9]*-[0-9]+$")
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")

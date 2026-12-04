@@ -13,7 +13,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from houselib import cli, exp, gitutil, hook, scaffold
+from houselib import cli, exp, hook, scaffold
+from houselib.common import gitutil
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 SPEC = ("kind: optimize\nscoring:\n  metric: F1\n  direction: max\n  local_scorer: python3 score.py\n"

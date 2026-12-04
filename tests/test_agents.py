@@ -1,7 +1,7 @@
 import unittest
 
 from houselib import HOUSE_ROOT
-from houselib.fm import parse_frontmatter
+from houselib.common.fm import parse_frontmatter
 
 AGENTS = ["coordinator", "researcher", "ideator", "coder", "coder-codex", "judge", "pitch", "summarizer"]
 KEYS = {"id", "model_tier", "fallback", "description", "tools", "inputs", "outputs", "acceptance", "max_turns"}

@@ -13,7 +13,7 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .fm import parse_frontmatter
+from .common.fm import parse_frontmatter
 
 
 @dataclass

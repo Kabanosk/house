@@ -91,7 +91,7 @@ class CheckFlowContentTest(unittest.TestCase):
         return (HOUSE_ROOT / rel).read_text()
 
     def test_task_template_has_structured_acceptance(self):
-        from houselib.fm import parse_frontmatter
+        from houselib.common.fm import parse_frontmatter
         meta, _ = parse_frontmatter(self.read("core/templates/house/tasks/TEMPLATE.md"))
         self.assertIn("protected", meta)
         self.assertTrue(any(isinstance(a, dict) and "run" in a for a in meta["acceptance"]))
