@@ -372,9 +372,12 @@ class PullResult:
     interrupted: bool = False
 
 
-def _safe(name: str) -> str:
+def safe_name(name: str) -> str:
     """File-name-safe version of an attachment or alias name (letters, digits, `.`, `-`, `_`; ≤ 100 chars)."""
     return re.sub(r"[^\w.\-]+", "_", name).strip("._")[:100] or "plik"
+
+
+_safe = safe_name
 
 
 def _private_dir(path: Path) -> Path:

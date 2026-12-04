@@ -266,24 +266,51 @@ def check_edit(rel: str, contest: Path) -> str | None:
 _HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|$)", re.DOTALL)
 
 
+def _quote_step(ch: str, quote: str | None, escaped: bool) -> tuple[str | None, bool]:
+    """Advance the shell quote state by one character: returns the new (open quote or None, escaped)."""
+    if escaped:
+        return quote, False
+    if ch == "\\" and quote != "'":
+        return quote, True
+    if quote:
+        return (None if ch == quote else quote), False
+    return (ch if ch in "\"'" else None), False
+
+
+def _in_quotes(text: str, pos: int) -> bool:
+    """Tell whether position `pos` of `text` is inside a quoted string (or right after a backslash)."""
+    quote, escaped = None, False
+    for ch in text[:pos]:
+        quote, escaped = _quote_step(ch, quote, escaped)
+    return quote is not None or escaped
+
+
+def _strip_heredocs(command: str) -> str:
+    """Remove heredoc bodies; a `<<WORD` inside quotes or part of a here-string (`<<<`) opens no heredoc."""
+    out, pos = [], 0
+    while True:
+        m = _HEREDOC_RE.search(command, pos)
+        if not m:
+            break
+        if _in_quotes(command, m.start()) or command[max(m.start() - 1, 0):m.start()] == "<":
+            out.append(command[pos:m.start() + 2])
+            pos = m.start() + 2
+            continue
+        out.append(command[pos:m.start()] + m.group(0).split("\n", 1)[0])
+        pos = m.end()
+    return "".join(out) + command[pos:]
+
+
 def _normalize(command: str) -> str:
     """Drop heredoc bodies (data, not commands) and turn unquoted newlines into `;`."""
-    command = _HEREDOC_RE.sub(lambda m: m.group(0).split("\n", 1)[0], command)
+    command = _strip_heredocs(command)
     out, quote, escaped = [], None, False
     for ch in command:
-        if escaped:
-            escaped = False
-        elif ch == "\\" and quote != "'":
-            escaped = True
-        elif quote:
-            if ch == quote:
-                quote = None
-        elif ch in "\"'":
-            quote = ch
-        elif ch == "\n":
+        if ch == "\n" and not escaped and quote is None:
             out.append(" ; ")
             continue
         out.append(ch)
+        quote, escaped = _quote_step(ch, quote, escaped)
     return "".join(out)
 
 
@@ -326,23 +353,34 @@ def _git_parts(seg: list[str], cwd: Path) -> tuple[list[str], Path]:
     return args[i:], cwd
 
 
+SED_INPLACE_RE = re.compile(r"-[nsErzub]*i")
+PERL_INPLACE_RE = re.compile(r"-[lanpsuUcwWtTSdDE0-9]*i")
+
+
+def _inplace(cmd: str, args: list[str]) -> bool:
+    """Tell whether `sed` / `perl` arguments ask for in-place editing (`-i`, `-i.bak`, `-Ei`, `-pi`, `--in-place[=x]`)."""
+    rx = SED_INPLACE_RE if cmd == "sed" else PERL_INPLACE_RE
+    return any(a == "--in-place" or (cmd == "sed" and a.startswith("--in-place=")) or rx.match(a) for a in args)
+
+
 def _written_paths(seg: list[str], cwd: Path) -> list[tuple[str, Path]]:
     """(path, cwd it is relative to) for paths a shell segment writes or deletes (best effort)."""
     out = [(seg[i + 1], cwd) for i, t in enumerate(seg[:-1]) if t in REDIRECTS]
-    args = [t for i, t in enumerate(seg) if t not in REDIRECTS and (i == 0 or seg[i - 1] not in REDIRECTS)]
+    args = _argv(seg)
     if not args:
         return out
     cmd = Path(args[0]).name
     files = [a for a in args[1:] if not a.startswith("-")]
     if cmd in ("tee", "rm", "mv", "truncate", "shred", "unlink"):
         out += [(f, cwd) for f in files]
-    elif cmd in ("sed", "perl") and any(a.startswith("-i") or a == "--in-place" for a in args[1:]):
-        writes = files[1:] if cmd == "sed" and not any(a in ("-e", "-f") for a in args) else files
+    elif cmd in ("sed", "perl") and _inplace(cmd, args[1:]):
+        scripted = any(a in ("-e", "-f") or a.startswith(("--expression", "--file")) for a in args[1:])
+        writes = files[1:] if cmd == "sed" and not scripted else files
         out += [(f, cwd) for f in writes]
     elif cmd in ("cp", "install", "ln") and files:
         out.append((files[-1], cwd))
     elif cmd == "git":
-        sub, gcwd = _git_parts(seg, cwd)
+        sub, gcwd = _git_parts(args, cwd)
         rest = sub[1:]
         if sub[:1] in (["rm"], ["mv"]):
             out += [(a, gcwd) for a in rest if not a.startswith("-") and a != "--"]
@@ -403,6 +441,11 @@ def _status(cwd: Path) -> list[tuple[str, str]]:
     return result
 
 
+def _toplevel(cwd: Path) -> Path:
+    """Root of the git checkout `cwd` is in (the base of the paths `git status` prints); `cwd` when not a repo."""
+    return Path(_git(cwd, "rev-parse", "--show-toplevel").stdout.strip() or cwd).resolve()
+
+
 def _staging_candidates(sub: list[str], cwd: Path) -> list[str]:
     """List changed paths that `git add ...` / `git commit -a` (given as `sub` = [name, args…]) would stage."""
     name = sub[0] if sub else ""
@@ -418,7 +461,7 @@ def _staging_candidates(sub: list[str], cwd: Path) -> list[str]:
         return []
     if any(o in ("-A", "--all", "-u", "--update") for o in opts) or "." in paths or not paths:
         return [p for code, p in status if not (code == "??" and ("-u" in opts or "--update" in opts))]
-    top = Path(_git(cwd, "rev-parse", "--show-toplevel").stdout.strip() or cwd).resolve()
+    top = _toplevel(cwd)
     rels = [str((cwd / p).resolve().relative_to(top)) if (cwd / p).resolve().is_relative_to(top) else p
             for p in paths]
     return [p for _, p in status if any(p == r or p.startswith(r.rstrip("/") + "/") for r in rels)]
@@ -465,11 +508,13 @@ def _push_problem(sub: list[str], cwd: Path, contest: Path) -> str | None:
 def check_bash(command: str, cwd: Path, contest: Path) -> str | None:
     """Decide whether a Bash tool command may run; the first violation found wins.
 
-    The command is split into simple commands (heredoc bodies are ignored, newlines count as `;`). Refuses:
+    The command is split into simple commands (heredoc bodies are ignored, newlines count as `;`). The program of
+    each one is found behind `VAR=x` words and wrappers (`env`, `timeout 5`, `nice -n 5`, `command` …), so
+    `env git push …` or `FOO=1 gh pr merge …` are judged like the bare command. Refuses:
       * writes or deletes of `.house/checks/**` or protected files (see `check_edit`) through redirections
-        (`>`, `>>`, `&>` …), `tee`, `rm`, `mv`, `truncate`, `shred`, `unlink`, `sed -i` / `perl -i`, the destination
-        of `cp` / `install` / `ln`, `git rm` / `git mv`, and `git checkout <rev> --` / `git restore --source`
-        from anything but HEAD (restoring from HEAD is allowed);
+        (`>`, `>>`, `&>` …), `tee`, `rm`, `mv`, `truncate`, `shred`, `unlink`, `sed -i` / `perl -i`
+        (also combined flags such as `sed -Ei`, `perl -pi -e`, `--in-place=.bak`), the destination of `cp` / `install` / `ln`,
+        `git rm` / `git mv`, and `git checkout <rev> --` / `git restore --source` from anything but HEAD (restoring from HEAD is allowed);
       * `git add` / `git commit -a` that would stage a file that looks like a secret (`.env*` except
         `.env.example`, or a key/token pattern);
       * `git push` to a remote not listed in spec `guard.push_allow` (default `["origin"]`) or a force push
@@ -480,6 +525,9 @@ def check_bash(command: str, cwd: Path, contest: Path) -> str | None:
         are the real enforcement of the secret, push and protected-file rules inside task worktrees; this check
         only keeps the agent from removing them.
     Best effort: it understands `git -C dir` and `-c k=v`, but not variables, subshell expansion or scripts.
+    Known limits: wrappers whose flag takes a value (`env -u VAR`, `timeout -s KILL 5`); the command inside
+    `bash -c "…"` / `sh -c` (only partly covered for `signal-cli`); shell variables and subshells. The check in
+    `house merge` (`diff_violations`) is the backstop.
 
     Args:
         command: The shell command line exactly as the Bash tool received it.
@@ -499,17 +547,19 @@ def check_bash(command: str, cwd: Path, contest: Path) -> str | None:
                 reason = check_edit(rel, contest)
                 if reason:
                     return reason
-        if seg[0] == "gh" and seg[1:3] == ["pr", "merge"]:
-            flags = set(seg[3:])
+        argv = _argv(seg)
+        if argv and Path(argv[0]).name == "gh" and argv[1:3] == ["pr", "merge"]:
+            flags = set(argv[3:])
             if "--squash" not in flags and not flags & {"-s"} or flags & {"--merge", "-m", "--rebase", "-r"}:
                 return SQUASH_REASON
-        if seg[0] == "git":
-            sub, gcwd = _git_parts(seg, cwd)
+        if argv and Path(argv[0]).name == "git":
+            sub, gcwd = _git_parts(argv, cwd)
             if "--no-verify" in sub or (sub[:1] == ["commit"] and any(
                     a.startswith("-") and not a.startswith("--") and "n" in a for a in sub[1:])):
                 return HOOKS_REASON
             if sub[:1] in (["add"], ["commit"]):
-                bad = [p for p in _staging_candidates(sub, gcwd) if _secret_file(gcwd / p)]
+                top = _toplevel(gcwd)
+                bad = [p for p in _staging_candidates(sub, gcwd) if _secret_file(top / p)]
                 if bad:
                     return "would commit secrets: " + ", ".join(bad) + " (keep keys in an ignored .env)"
             if sub[:1] == ["push"]:
@@ -541,6 +591,28 @@ SIGNAL_FILES_REASON = ("signal-cli's files mix private chats with groups; agents
 CONFIG_REASON = ("house configuration (~/.config/house) is changed only by the human; groups: `house signal "
                  "allow/deny` in a terminal")
 READ_TOOLS = {"Read", "Grep", "Glob"}
+
+
+def _unwrap(seg: list[str], wrappers=WRAPPERS) -> int:
+    """Index of the program a simple command runs: skips `VAR=x` words and wrappers (`env`, `timeout 5`,
+    `nice -n 5`, …) together with their flags and a numeric duration argument. May return `len(seg)`."""
+    i = 0
+    while i < len(seg):
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", seg[i]):
+            i += 1
+        elif Path(seg[i]).name in wrappers:
+            i += 1
+            while i < len(seg) and (seg[i].startswith("-") or re.fullmatch(r"[\d.]+[smhd]?", seg[i])):
+                i += 1
+        else:
+            break
+    return i
+
+
+def _argv(seg: list[str]) -> list[str]:
+    """The simple command without redirections (operator and target) and without the `VAR=x` / wrapper prefix."""
+    argv = [t for i, t in enumerate(seg) if t not in REDIRECTS and (i == 0 or seg[i - 1] not in REDIRECTS)]
+    return argv[_unwrap(argv):]
 
 
 def _expand(path: str, base: Path, home: Path) -> Path:
@@ -630,16 +702,7 @@ def _human_only_command(command: str) -> bool:
 def _runs_signal_cli(seg: list[str]) -> bool:
     """Tell whether a simple command runs signal-cli: as the command (after `VAR=x` and wrappers such as
     `timeout 5`, `env`, `script -qc`), or inside a quoted command string (`bash -c "signal-cli …"`)."""
-    i = 0
-    while i < len(seg):
-        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", seg[i]):
-            i += 1
-        elif Path(seg[i]).name in WRAPPERS:
-            i += 1
-            while i < len(seg) and (seg[i].startswith("-") or re.fullmatch(r"[\d.]+[smhd]?", seg[i])):
-                i += 1
-        else:
-            break
+    i = _unwrap(seg)
     if i < len(seg) and Path(seg[i]).name == "signal-cli":
         return True
     return any(" " in t and INNER_SIGNAL_CLI_RE.search(t) for t in seg)
@@ -656,16 +719,7 @@ JOB_REASON = ("Signal job: {what}. The job works only inside its worktree, witho
 
 def _command_name(seg: list[str]) -> tuple[str, list[str]]:
     """The program a simple command runs (after `VAR=x` and wrappers such as `timeout 5`) and its arguments."""
-    i = 0
-    while i < len(seg):
-        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", seg[i]):
-            i += 1
-        elif Path(seg[i]).name in WRAPPERS - {"sudo"}:
-            i += 1
-            while i < len(seg) and (seg[i].startswith("-") or re.fullmatch(r"[\d.]+[smhd]?", seg[i])):
-                i += 1
-        else:
-            break
+    i = _unwrap(seg, WRAPPERS - {"sudo"})
     return (Path(seg[i]).name, seg[i + 1:]) if i < len(seg) else ("", [])
 
 
@@ -787,7 +841,8 @@ def _secrets_in_history(repo: Path, base: str) -> list[str]:
     """Paths that looked like secrets in ANY commit of base..HEAD (a later deletion does not remove them)."""
     found: set[str] = set()
     for commit in _git(repo, "rev-list", f"{base}..HEAD").stdout.split():
-        names = _git(repo, "show", "--name-only", "--diff-filter=AM", "--format=", commit).stdout.splitlines()
+        names = _git(repo, "-c", "core.quotePath=false", "show", "--name-only", "--diff-filter=AM", "--format=", "-z",
+                     commit).stdout.split("\0")
         for rel in filter(None, names):
             name = Path(rel).name
             if name.startswith(".env") and name != ".env.example":
@@ -819,7 +874,8 @@ def diff_violations(contest: Path, task_id: str, worktree: Path) -> list[str]:
     """
     main_head = _git(contest, "rev-parse", "HEAD").stdout.strip()
     base = _git(worktree, "merge-base", main_head, "HEAD").stdout.strip() or main_head
-    changed = set(filter(None, _git(worktree, "diff", "--name-only", base, "HEAD").stdout.splitlines()))
+    changed = set(filter(None, _git(worktree, "-c", "core.quotePath=false", "diff", "--name-only", "-z", base,
+                                    "HEAD").stdout.split("\0")))
     changed |= {p for _, p in _status(worktree)}
     found = []
     for rel, owner in protected_paths(contest).items():

@@ -1,4 +1,5 @@
 """`houselib.signalagent`: @claude requests from Signal (parsing, routing, jobs, launch, tick, replies)."""
+import shutil
 import unittest
 from datetime import datetime
 
@@ -308,6 +309,34 @@ class LaunchTest(JobStoreCase):
         self.assertEqual((job_dir / "in/dane.csv").read_text(), "a,b\n")
         self.assertTrue((job_dir / "out").is_dir())
         self.assertEqual(git(wt, "status", "--porcelain"), "")  # .house-job is excluded from git
+
+    def _prepare_with_names(self, names):
+        from houselib import signalstore
+        files = []
+        for i, name in enumerate(names):
+            f = self.tmp / f"att{i}.bin"
+            f.write_text(f"content {i}")
+            files.append(f)
+        trigger = {**self.trigger, "attachments": [
+            {**fx.attachment(f"a{i}", name), "path": str(f)} for i, (name, f) in enumerate(zip(names, files))]}
+        signalstore.append(trigger)
+        # ReplyTest (a subclass) has already prepared this job once: start from an empty in/
+        shutil.rmtree(self.repo / ".worktrees" / f"signal-{self.job.id}" / ".house-job/in", ignore_errors=True)
+        return agent.prepare(self.job) / ".house-job/in"
+
+    def test_prepare_unsafe_attachment_names(self):
+        in_dir = self._prepare_with_names(["..", "dane.csv", "dane.csv"])
+        self.assertEqual(sorted(p.name for p in in_dir.iterdir()), ["dane-2.csv", "dane.csv", "plik"])
+        self.assertEqual((in_dir / "plik").read_text(), "content 0")
+        self.assertEqual((in_dir / "dane.csv").read_text(), "content 1")
+        self.assertEqual((in_dir / "dane-2.csv").read_text(), "content 2")
+
+    def test_prepare_attachment_name_with_path_stays_inside_in(self):
+        in_dir = self._prepare_with_names(["a/b/../../x.txt"])
+        names = [p.name for p in in_dir.iterdir()]
+        self.assertEqual(len(names), 1)
+        self.assertIn("x.txt", names[0])
+        self.assertNotIn("/", names[0])
 
     def test_env_is_clean(self):
         import os

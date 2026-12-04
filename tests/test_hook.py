@@ -93,6 +93,15 @@ class HookTest(unittest.TestCase):
         self.assertIn("merged 1", out)
         self.assertLessEqual(len(out.splitlines()), 25)
 
+    def test_session_start_tolerates_odd_last_briefing(self):
+        from houselib import hook
+        state = self.c / ".house/state.json"
+        for value, expected in (("2026-11-17T10:00:00", "h ago"), ("2026-11-17T10:00:00+01:00", "h ago"),
+                                (12345, "last briefing: unknown"), ("yesterday", "last briefing: unknown")):
+            state.write_text(json.dumps({"last_briefing": value}))
+            out = hook.session_start({"cwd": str(self.c)})
+            self.assertIn("last briefing:", out, value)
+            self.assertIn(expected, out, value)
 
     def test_post_tool_on_questions_sends_new(self):
         from unittest import mock
