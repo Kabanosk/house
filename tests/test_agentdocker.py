@@ -11,9 +11,12 @@ from tests import helpers  # noqa: F401
 
 
 class FakeDocker:
-    def __init__(self, info=True, image=True, network=True, proxy_running=True, proxy_status="running"):
+    def __init__(self, info=True, image=True, network=True, proxy_running=True, proxy_status="running",
+                 proxy_label=None):
         self.calls, self.info, self.image, self.network, self.proxy = [], info, image, network, proxy_running
         self.proxy_status = proxy_status
+        # label of the existing proxy container: the current one by default, "" for a container without it
+        self.proxy_label = dk.proxy_cmd_label() if proxy_label is None else proxy_label
 
     def __call__(self, argv, **kw):
         self.calls.append(argv)
@@ -25,7 +28,7 @@ class FakeDocker:
         elif argv[:3] == ["docker", "network", "inspect"]:
             rc = 0 if self.network else 1
         elif argv[:2] == ["docker", "inspect"]:
-            out = self.proxy_status + "\n" if self.proxy else ""
+            out = self.proxy_status + (f" {self.proxy_label}" if "Labels" in argv[3] else "") + "\n" if self.proxy else ""
             rc = 0 if self.proxy else 1
         return subprocess.CompletedProcess(argv, rc, out, "")
 
@@ -79,6 +82,22 @@ class SetupTest(DockerCase):
         run = FakeDocker(proxy_running=True)
         dk.ensure_proxy(run)
         self.assertFalse(any(c[:3] == ["docker", "run", "-d"] for c in run.calls))
+
+    def test_proxy_with_current_label_is_kept(self):
+        run = FakeDocker(proxy_running=True)
+        dk.ensure_proxy(run)
+        self.assertFalse(any(c[:2] in (["docker", "run"], ["docker", "rm"]) for c in run.calls), run.calls)
+
+    def test_proxy_with_old_or_missing_label_is_recreated(self):
+        for label in ("0" * 40, ""):
+            with self.subTest(label=label):
+                run = FakeDocker(proxy_running=True, proxy_label=label)
+                dk.ensure_proxy(run)
+                kinds = [c[:2] for c in run.calls if c[:2] in (["docker", "run"], ["docker", "rm"])]
+                self.assertEqual(kinds, [["docker", "rm"], ["docker", "run"]])
+                start = next(c for c in run.calls if c[:3] == ["docker", "run", "-d"])
+                self.assertIn(f"{dk.PROXY_LABEL}={dk.proxy_cmd_label()}", start)
+                self.assertEqual(start[-4:], ["python3", "-m", "houselib.agent.proxy", "3128"])
 
     def test_token_roundtrip_is_private(self):
         self.assertFalse(dk.token_present())

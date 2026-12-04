@@ -7,6 +7,7 @@ read-only root, and its only network is `house-agent-int` (internal: no route ou
 with a subscription token from `claude setup-token`, stored in `~/.config/house/agent-token` (0600) and passed per
 job through an `--env-file` in the house-owned job dir — never in argv, never in the worktree.
 """
+import hashlib
 import os
 import re
 import shutil
@@ -20,6 +21,8 @@ IMAGE = "house-agent"
 INTERNAL_NET = "house-agent-int"
 PROXY = "house-agent-proxy"
 PROXY_PORT = 3128
+PROXY_CMD = ["python3", "-m", "houselib.agent.proxy", str(PROXY_PORT)]
+PROXY_LABEL = "house.proxy.cmd"
 MEMORY = "8g"
 PIDS = 512
 
@@ -58,13 +61,20 @@ def ensure_networks(run=subprocess.run) -> None:
             check=False)
 
 
+def proxy_cmd_label() -> str:
+    """SHA-1 of the proxy command: stored as a label so a container started with an older command is replaced."""
+    return hashlib.sha1("\0".join(PROXY_CMD).encode()).hexdigest()
+
+
 def proxy_running(run=subprocess.run) -> bool:
+    """True when the proxy container runs (`.State.Running` is true in a restart loop too, so use the status) with
+    the current command (label `house.proxy.cmd`); a container with an older or no label does not count."""
     try:
-        r = run(["docker", "inspect", "-f", "{{.State.Status}}", PROXY], capture_output=True, text=True,
-                check=False)
+        r = run(["docker", "inspect", "-f", "{{.State.Status}} {{index .Config.Labels \"" + PROXY_LABEL + "\"}}",
+                 PROXY], capture_output=True, text=True, check=False)
     except OSError:
         return False
-    return r.returncode == 0 and r.stdout.strip() == "running"  # `.State.Running` is true in a restart loop too
+    return r.returncode == 0 and r.stdout.split() == ["running", proxy_cmd_label()]
 
 
 def proxy_status(run=subprocess.run) -> str:
@@ -84,8 +94,9 @@ def ensure_proxy(run=subprocess.run) -> None:
     run(["docker", "rm", "-f", PROXY], capture_output=True, text=True, check=False)
     run(["docker", "run", "-d", "--name", PROXY, "--restart", "unless-stopped", "--read-only", "--cap-drop", "ALL",
          "--security-opt", "no-new-privileges", "--user", f"{os.getuid()}:{os.getgid()}", "--memory", "256m",
+         "--label", f"{PROXY_LABEL}={proxy_cmd_label()}",
          "-v", f"{HOUSE_ROOT}:/house:ro", "-w", "/house", image_name(),
-         "python3", "-m", "houselib.agent.proxy", str(PROXY_PORT)], capture_output=True, text=True, check=False)
+         *PROXY_CMD], capture_output=True, text=True, check=False)
     run(["docker", "network", "connect", INTERNAL_NET, PROXY], capture_output=True, text=True, check=False)
 
 
