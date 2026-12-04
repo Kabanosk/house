@@ -13,12 +13,13 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from . import HOUSE_ROOT
+
 CLAUDE_VERSION = "2.1.325"
 IMAGE = "house-agent"
 INTERNAL_NET = "house-agent-int"
 PROXY = "house-agent-proxy"
 PROXY_PORT = 3128
-CODE_ROOT = Path(__file__).resolve().parents[1]
 MEMORY = "8g"
 PIDS = 512
 
@@ -45,7 +46,7 @@ def image_present(run=subprocess.run) -> bool:
 
 def build_image(run=subprocess.run) -> subprocess.CompletedProcess:
     """Build the job image from `core/docker/agent/Dockerfile` (pinned Claude Code)."""
-    folder = CODE_ROOT / "core/docker/agent"
+    folder = HOUSE_ROOT / "core/docker/agent"
     return run(["docker", "build", "-t", image_name(), "--build-arg", f"CLAUDE_VERSION={CLAUDE_VERSION}",
                 "-f", str(folder / "Dockerfile"), str(folder)], capture_output=True, text=True, check=False)
 
@@ -83,7 +84,7 @@ def ensure_proxy(run=subprocess.run) -> None:
     run(["docker", "rm", "-f", PROXY], capture_output=True, text=True, check=False)
     run(["docker", "run", "-d", "--name", PROXY, "--restart", "unless-stopped", "--read-only", "--cap-drop", "ALL",
          "--security-opt", "no-new-privileges", "--user", f"{os.getuid()}:{os.getgid()}", "--memory", "256m",
-         "-v", f"{CODE_ROOT}:/house:ro", "-w", "/house", image_name(),
+         "-v", f"{HOUSE_ROOT}:/house:ro", "-w", "/house", image_name(),
          "python3", "-m", "houselib.agentproxy", str(PROXY_PORT)], capture_output=True, text=True, check=False)
     run(["docker", "network", "connect", INTERNAL_NET, PROXY], capture_output=True, text=True, check=False)
 
@@ -160,7 +161,7 @@ def container_command(job_id: str, wt: Path, repo: Path, prompt: Path, settings:
             "--read-only", "--tmpfs", "/tmp:exec",
             "--tmpfs", f"/home/agent:exec,uid={os.getuid()},gid={os.getgid()},mode=0700", "--memory", MEMORY,
             "--pids-limit", str(PIDS), "--network", INTERNAL_NET, "--env-file", str(env_file),
-            "-v", f"{wt}:{wt}", "-v", f"{repo / '.git'}:{repo / '.git'}:ro", "-v", f"{CODE_ROOT}:/house:ro",
+            "-v", f"{wt}:{wt}", "-v", f"{repo / '.git'}:{repo / '.git'}:ro", "-v", f"{HOUSE_ROOT}:/house:ro",
             "-v", f"{prompt}:/job/prompt.md:ro", "-v", f"{settings}:/job/settings.json:ro",
             "-w", str(wt), image_name(), *claude_argv]
 

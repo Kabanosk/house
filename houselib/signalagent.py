@@ -26,6 +26,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from . import HOUSE_ROOT
+
 # `@claude@dom` names a host; a bare `@claude@` is plain `@claude`
 TRIGGER_RE = re.compile(r"(?<![\w@.])@claude\b(?:@([A-Za-z0-9-]+)|@(?!\S))?", re.IGNORECASE)
 ALIAS_HINT_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9-]*)\s*:\s*(.+)$", re.DOTALL)
@@ -405,7 +407,6 @@ SANDBOX_PLACEHOLDERS = {".env", ".env.local", ".env.development", ".env.developm
                         ".yarnrc.yml", "bunfig.toml", "package.json", "package-lock.json", "pnpm-lock.yaml",
                         "yarn.lock"}
 PROMPT_TEMPLATE = "core/templates/signal-agent-prompt.md"
-CODE_ROOT = Path(__file__).resolve().parents[1]  # the house checkout running this code (template, house-hook)
 
 
 def job_files(job: Job) -> dict[str, Path]:
@@ -512,7 +513,7 @@ def job_settings(job: Job, wt: Path) -> dict:
                                    "allowWrite": [str(wt)]},
                     "network": {"allowedDomains": list(ALLOWED_DOMAINS)}},
         "hooks": {"PreToolUse": [{"matcher": "*", "hooks": [
-            {"type": "command", "command": f"{shlex.quote(str(CODE_ROOT / 'bin/house-hook'))} pre-tool"}]}]},
+            {"type": "command", "command": f"{shlex.quote(str(HOUSE_ROOT / 'bin/house-hook'))} pre-tool"}]}]},
     }
 
 
@@ -566,7 +567,7 @@ def job_command(job: Job, wt: Path, claude: str) -> list[str]:
 def _prompt(job: Job, wt: Path) -> str:
     jd = wt / ".house-job"
     files = ", ".join(sorted(p.name for p in (jd / "in").iterdir())) or "brak"
-    text = (CODE_ROOT / PROMPT_TEMPLATE).read_text().format(
+    text = (HOUSE_ROOT / PROMPT_TEMPLATE).read_text().format(
         repo=Path(job.repo).name, branch=f"signal/{job.id}", author=job.author_name, request=job.text, files=files,
         quote="")
     if job.no_bash:
@@ -1247,7 +1248,7 @@ def _greet(sig, store: "JobStore", chats: dict) -> None:
     if not signalhost.addressed_to_me(None):
         return  # one greeting per group: from the default host only
     greeted = set(store.state().get("greeted") or [])
-    text = (CODE_ROOT / HELLO_TEMPLATE).read_text().strip()
+    text = (HOUSE_ROOT / HELLO_TEMPLATE).read_text().strip()
     for chat in chats.values():
         if chat.id == SELF or chat.id in greeted:
             continue

@@ -1,0 +1,27 @@
+"""R6: one `HOUSE_ROOT`; no path depends on how deep a module sits in `houselib/`."""
+import re
+import unittest
+
+import helpers  # noqa: F401  (sets the test environment before houselib is imported)
+
+from houselib import HOUSE_ROOT
+
+
+class PathsTest(unittest.TestCase):
+    def test_house_root_points_at_the_checkout(self):
+        self.assertTrue((HOUSE_ROOT / "core/docker/agent").is_dir())
+        self.assertTrue((HOUSE_ROOT / "bin/house-hook").is_file())
+
+    def test_no_parents_index_outside_the_package_root(self):
+        offenders = [str(p.relative_to(HOUSE_ROOT)) for p in (HOUSE_ROOT / "houselib").rglob("*.py")
+                     if p.name != "__init__.py" or p.parent.name != "houselib"
+                     if re.search(r"parents\[", p.read_text())]
+        self.assertEqual(offenders, [])
+
+    def test_no_second_root_constant(self):
+        self.assertEqual([str(p.name) for p in (HOUSE_ROOT / "houselib").rglob("*.py")
+                          if "CODE_ROOT" in p.read_text()], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

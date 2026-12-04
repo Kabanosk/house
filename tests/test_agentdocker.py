@@ -124,7 +124,7 @@ class CommandTest(DockerCase):
             self.assertIn(flag, argv)
         self.assertIn(f"{wt}:{wt}", argv)
         self.assertIn(f"{repo / '.git'}:{repo / '.git'}:ro", argv)
-        self.assertIn(f"{dk.CODE_ROOT}:/house:ro", argv)
+        self.assertIn(f"{dk.HOUSE_ROOT}:/house:ro", argv)
         self.assertNotIn(str(Path.home()) + ":", joined.replace(str(wt), "").replace(str(repo), ""))
         self.assertNotIn("docker.sock", joined)
         self.assertNotIn(".claude:", joined)
