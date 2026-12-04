@@ -4,10 +4,8 @@ Used by `house signal read|unread|show|status`, the session hook and `house inbo
 store (`signalstore.iter_events`), never signal-cli. Output is plain text for agents and humans (Polish labels).
 """
 import re
-import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from pathlib import Path
 
 HOUSE_PREFIX = re.compile(r"^🤖 \[[^\]]*\]\s*")
 
@@ -447,24 +445,6 @@ def nowe(n: int) -> str:
     if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
         return f"{n} nowe"
     return f"{n} nowych"
-
-
-def reader_name(cwd: Path) -> str:
-    """Whose cursor a session uses: the contest name in a contest repo (or its worktrees), else the name of the git
-    main checkout (so every worktree of `house` reads as "house"), else the directory name."""
-    from .. import guard
-    from ..contest import identity
-    contest = guard.contest_root(Path(cwd))
-    if contest is not None:
-        return identity.contest_name(contest)
-    try:
-        r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=cwd,
-                           capture_output=True, text=True, check=False, timeout=5)
-    except (OSError, subprocess.TimeoutExpired):
-        r = None
-    if r is not None and r.returncode == 0 and r.stdout.strip():
-        return Path(r.stdout.strip()).parent.name
-    return Path(cwd).resolve().name
 
 
 def _cursor(cursors: dict, name: str, events: list[dict], now: datetime) -> dict:

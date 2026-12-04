@@ -13,7 +13,6 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import notify
 from ..common.paths import data_dir
 from . import host as signalhost
 
@@ -44,10 +43,38 @@ class Chat:
     contests: tuple[Path, ...] = field(default_factory=tuple)
 
 
+def resolve_group(sig, name: str) -> tuple[str | None, str | None]:
+    """Find the Signal group id for a group name, using `groups.json` as a cache.
+
+    A cache hit does not call signal-cli; a miss asks `sig.list_groups()` and caches a unique match.
+
+    Args:
+        sig: A `Signal` client (or any object with `list_groups()` returning dicts with "id" and "name").
+        name: Exact group title, as set in spec `notify.signal_group`.
+
+    Returns:
+        (group id, None) when found, else (None, warning text) when no group or several groups have that name.
+    """
+    cache_path = data_dir() / "groups.json"
+    try:
+        cache = json.loads(cache_path.read_text())
+    except (OSError, ValueError):
+        cache = {}
+    if name in cache:
+        return cache[name], None
+    matches = [g["id"] for g in sig.list_groups() if g.get("name") == name and g.get("id")]
+    if len(matches) != 1:
+        why = "not found" if not matches else "ambiguous (several groups with this name)"
+        return None, f"Signal group {name!r} {why}; sent to Note to Self only"
+    cache[name] = matches[0]
+    cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2) + "\n")
+    return matches[0], None
+
+
 def _group_id(sig, name: str) -> str | None:
-    """Group id for a group title: through `notify.resolve_group` with a client, else only from `groups.json`."""
+    """Group id for a group title: through `resolve_group` with a client, else only from `groups.json`."""
     if sig is not None:
-        return notify.resolve_group(sig, name)[0]
+        return resolve_group(sig, name)[0]
     try:
         cache = json.loads((data_dir() / "groups.json").read_text())
     except (OSError, ValueError):

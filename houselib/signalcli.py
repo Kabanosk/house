@@ -9,6 +9,7 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from .bridge.reader import reader_name
 from .signal import chats as signalchats
 from .signal import read as signalread
 from .signal import store as signalstore
@@ -440,7 +441,7 @@ def cmd_unread(args) -> int:
     except ValueError as e:
         return _usage(str(e))
     signalread.maybe_pull(args.offline, now)
-    name = args.as_ or signalread.reader_name(Path.cwd())
+    name = args.as_ or reader_name(Path.cwd())
     msgs, since = signalread.unread(name, chat=chat.id if chat else None, peek=args.peek, now=now)
     view, _ = _view(now)
     if args.json:

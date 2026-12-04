@@ -31,7 +31,10 @@ from pathlib import Path
 
 # --- phase tables (edit per phase) -------------------------------------------------------------------------------
 MOVES: dict[str, str] = {"signal": "signal.client", **{f"signal{m}": f"signal.{m}" for m in ("store", "parse", "read", "chats", "host")}}
-FUNCS: dict[tuple[str, str], str] = {}
+FUNCS: dict[tuple[str, str], str] = {
+    ("notify", "resolve_group"): "signal.chats",
+    ("signalread", "reader_name"): "bridge.reader",
+}
 # ------------------------------------------------------------------------------------------------------------------
 
 DEFAULT_PATHS = ("houselib", "bin", "tests")

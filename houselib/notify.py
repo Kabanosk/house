@@ -21,10 +21,10 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from .common.paths import data_dir
 from .contest import questions
 from .contest.identity import _notify_spec, alias, contest_name
 from .signal import host as signalhost
+from .signal.chats import resolve_group
 from .signal.client import from_config
 
 
@@ -37,34 +37,6 @@ def prefix(contest: Path) -> str:
 def house_prefix(contest: Path | str | None) -> str:
     """Prefix for a contest's message, or `🤖 [house@<host>]` outside a contest."""
     return prefix(Path(contest)) if contest else signalhost.prefix("house")
-
-
-def resolve_group(sig, name: str) -> tuple[str | None, str | None]:
-    """Find the Signal group id for a group name, using `groups.json` as a cache.
-
-    A cache hit does not call signal-cli; a miss asks `sig.list_groups()` and caches a unique match.
-
-    Args:
-        sig: A `Signal` client (or any object with `list_groups()` returning dicts with "id" and "name").
-        name: Exact group title, as set in spec `notify.signal_group`.
-
-    Returns:
-        (group id, None) when found, else (None, warning text) when no group or several groups have that name.
-    """
-    cache_path = data_dir() / "groups.json"
-    try:
-        cache = json.loads(cache_path.read_text())
-    except (OSError, ValueError):
-        cache = {}
-    if name in cache:
-        return cache[name], None
-    matches = [g["id"] for g in sig.list_groups() if g.get("name") == name and g.get("id")]
-    if len(matches) != 1:
-        why = "not found" if not matches else "ambiguous (several groups with this name)"
-        return None, f"Signal group {name!r} {why}; sent to Note to Self only"
-    cache[name] = matches[0]
-    cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2) + "\n")
-    return matches[0], None
 
 
 def send(contest: Path, text: str, question: str | None = None, sig=None,

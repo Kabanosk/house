@@ -1,6 +1,7 @@
 """`houselib.signal.read`: folding reactions/edits/deletes, filters, formatting, cursors."""
 import unittest
 
+from houselib.bridge.reader import reader_name
 from houselib.signal import read as signalread
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
@@ -411,15 +412,15 @@ class CursorTest(unittest.TestCase):
         c = tmp / "fr-2026"
         (c / ".house").mkdir(parents=True)
         (c / ".git").mkdir()
-        self.assertEqual(signalread.reader_name(c), "fr-2026")
+        self.assertEqual(reader_name(c), "fr-2026")
         repo = tmp / "house"
         repo.mkdir()
         subprocess.run(["git", "init", "-q", str(repo)], check=True)
         subprocess.run(["git", "-C", str(repo), "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q",
                         "--allow-empty", "-m", "x"], check=True)
         subprocess.run(["git", "-C", str(repo), "worktree", "add", "-q", str(tmp / "wt"), "-b", "x"], check=True)
-        self.assertEqual(signalread.reader_name(tmp / "wt"), "house")
-        self.assertEqual(signalread.reader_name(tmp), Path(self._tmp.name).name)
+        self.assertEqual(reader_name(tmp / "wt"), "house")
+        self.assertEqual(reader_name(tmp), Path(self._tmp.name).name)
 
 
 

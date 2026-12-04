@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 from houselib import adapters, hook, scaffold
+from houselib.bridge.reader import reader_name
 from houselib.signal import chats as signalchats
 from houselib.signal import read as signalread
 from houselib.signal import store as signalstore
@@ -108,7 +109,7 @@ class SignalHookTest(unittest.TestCase):
         self.assertLessEqual(len(lines), 25)
         self.assertTrue(lines[0].startswith("house: contest c1"))
         self.assertEqual(sum(1 for x in lines if x.startswith("signal:")), 4)
-        self.assertEqual(signalread.reader_name(c), "c1")
+        self.assertEqual(reader_name(c), "c1")
 
     def test_write_house_settings_merges(self):
         path = self.root / ".claude/settings.local.json"

@@ -153,9 +153,9 @@ def _signal_lines(contest: Path | None, cwd: Path) -> list[str]:
     """Receive, apply answers (and deadlines in a contest), then summarise unread messages; fail open."""
     try:
         from . import inbox
+        from .bridge.reader import reader_name
         from .contest import registry
         from .signal.client import from_config
-        from .signal.read import reader_name
         sig = from_config()
         if sig is None:
             return []
