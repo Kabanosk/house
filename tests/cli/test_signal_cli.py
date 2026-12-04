@@ -200,6 +200,23 @@ class SendTest(CliCase):
         self.assertEqual(code, 1)
         self.assertIn("✗ nie wysłano", out)
 
+    def test_mention(self):
+        self.kuba()
+        code, _, _ = self.run_cli("send", "self", "😀 @Kuba patrz", "--mention", "@Kuba=kuba")
+        self.assertEqual(code, 0)
+        # prefix "🤖 [house@test] " is 16 UTF-16 units, the emoji 2 more: "@Kuba" starts at 19
+        self.assertEqual(self.argv()[-2:], ["--mention", "19:5:u-kuba"])
+
+    def test_mention_errors(self):
+        self.kuba()
+        self.kuba(author="u-kuba2", name="Kuba Kowalski")
+        for spec, needle in (("@Kuba", "TEKST=KTO"), ("@Ola=kuba nowak", "nie występuje"),
+                             ("@Kuba=kuba", "2 osób"), ("@Kuba=nikt", "0 osób")):
+            code, _, err = self.run_cli("send", "self", "hej @Kuba", "--mention", spec)
+            self.assertEqual(code, 2, spec)
+            self.assertIn(needle, err, spec)
+        self.assertEqual(self.run.calls, [])
+
     def test_not_configured(self):
         with mock.patch("houselib.signal.client.from_config", return_value=None):
             code, _, err = self.run_cli("send", "self", "x")

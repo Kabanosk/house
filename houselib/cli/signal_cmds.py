@@ -154,6 +154,45 @@ def _quote_target(chat, ts: int, who: str | None) -> tuple[dict | None, str | No
     return found[0], None
 
 
+def _person(who: str) -> str:
+    """UUID of a sender seen in the message store whose name, number or uuid matches `who` (case-insensitive).
+
+    Raises:
+        ValueError: Nobody or more than one person matches.
+    """
+    want = who.strip().casefold()
+    found = {}
+    for e in signalstore.iter_events():
+        s = e.get("sender") or {}
+        if not isinstance(s, dict) or not s.get("uuid"):
+            continue
+        keys = [str(s.get(k) or "").casefold() for k in ("name", "number", "uuid")]
+        if want in keys or (len(want) >= 3 and want in keys[0]):
+            found[s["uuid"]] = s.get("name") or s.get("number")
+    if len(found) != 1:
+        raise ValueError(f"--mention: {who!r} pasuje do {len(found)} osób" + (f": {sorted(found.values())}" if found else ""))
+    return next(iter(found))
+
+
+def _mentions(body: str, specs: list[str]) -> list[tuple[int, int, str]]:
+    """`TEXT=WHO` specs → (start, length, uuid) in UTF-16 units of the first occurrence of TEXT in `body`.
+
+    Raises:
+        ValueError: Bad spec, TEXT not in the message, or WHO not a unique known sender.
+    """
+    out = []
+    for spec in specs:
+        text, sep, who = spec.partition("=")
+        if not sep or not text or not who:
+            raise ValueError(f"--mention: oczekuję TEKST=KTO, np. '@Zielu=Patryk Zieliński', dostałem {spec!r}")
+        i = body.find(text)
+        if i < 0:
+            raise ValueError(f"--mention: {text!r} nie występuje w treści wiadomości")
+        u16 = lambda t: len(t.encode("utf-16-le")) // 2
+        out.append((u16(body[:i]), u16(text), _person(who)))
+    return out
+
+
 def cmd_send(args) -> int:
     """`house signal send CHAT [TEXT...] [--reply-to TS] [--file PATH]...`: send to an allowed chat, logged.
 
@@ -198,7 +237,12 @@ def cmd_send(args) -> int:
     body = f"{prefix} {signalhost.strip_prefix(text)}".strip()  # a typed prefix never names another host
     meta = {"origin": "cli", "contest": identity.contest_name(contest) if contest else None}
     group = None if chat.id == signalchats.SELF else chat.id
-    ts = sig.send(body, group_id=group, attachments=[str(p) for p in files], quote=quote, meta=meta)
+    try:
+        mentions = _mentions(body, args.mention or [])
+    except ValueError as e:
+        return _usage(str(e))
+    ts = sig.send(body, group_id=group, attachments=[str(p) for p in files], quote=quote, meta=meta,
+                  mentions=mentions)
     if ts is None:
         print(f"✗ nie wysłano do {chat.alias} (signal-cli: błąd albo brak połączenia; `house signal status`)")
         return 1
@@ -625,6 +669,8 @@ def register(sub) -> None:
     sd.add_argument("--reply-to", type=int, metavar="TS", help="quote this message (timestamp from `read`)")
     sd.add_argument("--from", dest="from_", metavar="NAME", help="author of --reply-to when the ts is ambiguous")
     sd.add_argument("--file", action="append", metavar="PATH", help="attach a file (repeatable)")
+    sd.add_argument("--mention", action="append", metavar="TEXT=WHO",
+                    help="turn TEXT in the message into a real mention of WHO (name / number / uuid of a known sender)")
     sd.set_defaults(func=_migrating(cmd_send))
     gr = ss.add_parser("groups", help="allowed chats (alias, source, counts); --all: other groups of the account")
     gr.add_argument("--all", action="store_true")

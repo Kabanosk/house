@@ -111,7 +111,7 @@ class Signal:
             return None
 
     def send(self, text: str, group_id: str | None = None, *, attachments=(), quote: tuple[int, str] | None = None,
-             meta: dict | None = None) -> int | None:
+             meta: dict | None = None, mentions=()) -> int | None:
         """Send a message to Note to Self (with a notification) or to a group, and log it in the store.
 
         Every call, delivered or not, becomes an `out` event in the message store (`signalstore.record_out`), so a
@@ -123,6 +123,8 @@ class Signal:
                 to the owner's Note to Self instead. Defaults to None.
             attachments: Paths of files to attach (`--attachment`, one per file). Defaults to none.
             quote: (timestamp, author uuid or number) of the message this one quotes. Defaults to None.
+            mentions: (start, length, uuid) triples in UTF-16 units of `text`; signal-cli turns each range into a
+                real mention (`--mention start:length:uuid`). Defaults to none.
             meta: Stored with the event: `origin` (notify, ask, inbox-reply, deadline, night, cli; "python" when
                 missing), `contest`, `question`. Defaults to None.
 
@@ -134,6 +136,8 @@ class Signal:
         extra = [x for path in attachments for x in ("--attachment", str(path))]
         if quote:
             extra += ["--quote-timestamp", str(quote[0]), "--quote-author", str(quote[1])]
+        for start, length, uuid in mentions:
+            extra += ["--mention", f"{start}:{length}:{uuid}"]
         r = self._call("send", *target, "-m", text, *extra)
         ts = None
         if r is not None and r.returncode == 0:
