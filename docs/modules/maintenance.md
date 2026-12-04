@@ -24,6 +24,18 @@ Plan: [`docs/superpowers/plans/2026-11-13-context-and-manifest.md`](../superpowe
 | Agent wraca do sprawdzonego pomysłu | sprawdź, czy `ideas.md` jest uzupełniane; ideator musi je czytać |
 | Briefing nie pokazuje zmian | `.house/state.json` → `last_briefing` ustaw na `null`, żeby zebrać wszystko od początku |
 
+## Po zmianie układu pakietów: `~/.local/share/house-runtime`
+
+Opis kroku, nie polecenia do wykonania z automatu. Jednostki systemd (`house-signal-pull.service`) wołają
+`~/.local/share/house-runtime/bin/house`, a kontener `house-agent-proxy` montuje ten sam checkout i startuje z komendą
+uruchamiającą stary moduł proxy (`python -m` ze starą nazwą modułu). Dopóki `house-runtime` stoi na starym commicie,
+nic się nie zmienia. Po przesunięciu go na commit z nowym układem (`houselib/agent/proxy.py`):
+
+1. `docker rm -f house-agent-proxy` albo zostawić odtworzenie kontenera `ensure_proxy`: porównuje komendę kontenera
+   z oczekiwaną i tworzy go od nowa (bez tego `--restart unless-stopped` uruchamia nieistniejący moduł).
+2. `systemctl --user restart house-signal-pull.timer`.
+3. `systemctl --user cat 'house-*'`: w `ExecStart` ma być `.../bin/house …`, bez ścieżek modułów.
+
 ## Zasady
 
 - Repo konkursu jest zawsze prywatne. Publicznie tylko przez `bin/house export <nazwa> <katalog>`

@@ -1,7 +1,8 @@
-"""R4: imports inside `houselib/` point only down the layers (spec §5), also those inside functions.
+"""R3, R4, R5: the layout of `houselib/` and the direction of its imports (spec §3, §5).
 
-`LAYERS` grows one package per phase of the layout refactor. Modules that are still flat (and packages not in
-`LAYERS` yet) are ignored, as source and as target, until the last phase turns that into a failure (R3)."""
+R3: `houselib/` holds only `__init__.py`, `hook.py`, `yc.py` and the packages of `LAYERS`.
+R4: imports point only down the layers, also those inside functions; the one exception is `ALLOWED_EDGES`.
+R5: a retired module path fails to import (no shims)."""
 import ast
 import importlib
 import unittest
@@ -11,7 +12,23 @@ from pathlib import Path
 from houselib import HOUSE_ROOT
 from tests import helpers  # noqa: F401  (sets the test environment before houselib is imported)
 
-LAYERS: dict[str, int] = {"common": 0, "contest": 1, "signal": 2, "guard": 2, "bridge": 3, "workflow": 4, "agent": 4, "toolchain": 5, "cli": 6}
+LAYERS: dict[str, int] = {
+    "common": 0, "contest": 1, "signal": 2, "guard": 2, "bridge": 3, "workflow": 4, "agent": 4, "toolchain": 5,
+    "cli": 6, "hook": 6,
+    "yc": 0,  # stands alone: imports nothing from houselib (a same-layer import of another package fails)
+}
+
+# The flat files that stay in houselib/ (spec §4); everything else is a package listed in LAYERS.
+FLAT_FILES = {"__init__.py", "hook.py", "yc.py"}
+
+# Modules retired by the layout refactor (spec §4 move table). `signal`, `guard` and `cli` are not listed: the names
+# are packages now.
+RETIRED = (
+    "fm", "gitutil", "spec", "registry", "questions", "manifest", "signalstore", "signalparse", "signalread",
+    "signalchats", "signalhost", "notify", "inbox", "checks", "merge", "review", "exp", "night", "export",
+    "leaderboard", "epic", "signalagent", "agentdocker", "agentproxy", "doctor", "setup", "adapters", "scaffold",
+    "context", "repo_settings", "signalcli", "githook",
+)
 
 # The only edge allowed between two packages of the same layer (spec §5): agent.jobs answers `/lb` with the
 # leaderboard. An entry whose edge no longer exists fails the test.
@@ -79,24 +96,54 @@ class LayersTest(unittest.TestCase):
                 continue
             module, _ = _module_of(path)
             src_pkg = _package(module)
-            if src_pkg not in LAYERS or "." not in module:
+            if src_pkg not in LAYERS:
                 continue
             for target, lazy in imports_of(path):
                 tgt_pkg = _package(target)
                 if lazy:
                     lazy_count[src_pkg] += 1
-                if tgt_pkg == src_pkg or tgt_pkg not in LAYERS:
-                    continue  # same package, the root (HOUSE_ROOT) or a package/module not mapped yet
+                if tgt_pkg == src_pkg or not tgt_pkg:
+                    continue  # the same package, or the root (HOUSE_ROOT)
                 edges_seen.add((module, target))
                 if LAYERS[tgt_pkg] > LAYERS[src_pkg]:
                     problems.append(f"{module} imports {target} (layer {LAYERS[src_pkg]} -> {LAYERS[tgt_pkg]})")
                 elif LAYERS[tgt_pkg] == LAYERS[src_pkg] and (module, target) not in ALLOWED_EDGES:
                     problems.append(f"{module} imports {target} (same layer {LAYERS[src_pkg]}, different package)")
         self.assertEqual(problems, [], "imports that point up the layers")
+        self.assertEqual(ALLOWED_EDGES, {("agent.jobs", "workflow.leaderboard")})
         for src, tgt in sorted(ALLOWED_EDGES):
-            if _package(src) in LAYERS and _package(tgt) in LAYERS:
-                self.assertIn((src, tgt), edges_seen, f"stale ALLOWED_EDGES entry {src} -> {tgt}")
+            self.assertIn((src, tgt), edges_seen, f"stale ALLOWED_EDGES entry {src} -> {tgt}")
         print(f"\nfunction-level imports per package: {dict(sorted(lazy_count.items()))}")
+
+    def test_only_the_planned_files_are_flat(self):
+        """R3: no flat module besides `hook.py` and `yc.py`; every directory is a package of `LAYERS`."""
+        flat = {p.name for p in HOUSELIB.glob("*.py")}
+        self.assertEqual(flat, FLAT_FILES)
+        dirs = {p.name for p in HOUSELIB.iterdir() if p.is_dir() and p.name != "__pycache__"}
+        self.assertEqual(dirs, set(LAYERS) - {"hook", "yc"})
+        for d in dirs:
+            self.assertTrue((HOUSELIB / d / "__init__.py").is_file(), f"{d} is not a package")
+
+    def test_retired_modules_do_not_import(self):
+        """R5: no shims. A retired path fails loudly; the names reused as packages have no old API."""
+        for name in RETIRED:
+            with self.subTest(module=name), self.assertRaises(ModuleNotFoundError):
+                importlib.import_module(f"houselib.{name}")
+        from houselib import cli, signal
+        self.assertTrue(hasattr(signal, "__path__") and hasattr(cli, "__path__"), "signal and cli are packages")
+        self.assertFalse(hasattr(signal, "from_config"))
+        self.assertFalse(hasattr(cli, "contest_dir"))
+        self.assertFalse(hasattr(cli, "HOUSE_ROOT"))
+
+    def test_no_dynamic_imports_or_path_arithmetic(self):
+        """R6 and the risk list: no `import_module` / `__import__` in houselib, `parents[n]` only in `__init__.py`."""
+        for path in sorted(HOUSELIB.rglob("*.py")):
+            text = path.read_text()
+            rel = path.relative_to(HOUSELIB)
+            self.assertNotIn("import_module", text, rel)
+            self.assertNotIn("__import__", text, rel)
+            if rel != Path("__init__.py"):
+                self.assertNotIn("parents[", text, rel)
 
     def test_stdlib_signal_is_not_shadowed(self):
         """§6.2: modules that `import signal` get the standard library, not houselib/signal."""

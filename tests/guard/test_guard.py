@@ -351,7 +351,7 @@ class JobModeTest(unittest.TestCase):
         self.assertIsNone(self.check("Read", file_path="/usr/lib/python3/os.py"))
 
     def test_job_mode_blocks_outside_worktree(self):
-        self.assertIsNotNone(self.check("Write", file_path=str(self.home / "house/houselib/guard.py"), content="x"))
+        self.assertIsNotNone(self.check("Write", file_path=str(self.home / "house/houselib/guard/rules.py"), content="x"))
         self.assertIsNotNone(self.check("Edit", file_path="../../other/x.py"))
         self.assertIsNotNone(self.check("Read", file_path=str(self.home / ".config/house/signal.toml")))
         self.assertIsNotNone(self.check("Grep", pattern="x", path=str(self.home)))

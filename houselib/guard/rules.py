@@ -294,7 +294,7 @@ def check_bash(command: str, cwd: Path, contest: Path) -> str | None:
         (`--force`, `--force-with-lease`, `-f`, `+ref`) to the contest's main branch;
       * `gh pr merge` without `--squash`, or with `--merge` / `--rebase` (an epic is one PR, one squash commit);
       * switching the git hooks off: `--no-verify` (also `git commit -n`), any mention of `core.hooksPath` other than
-        a read (`--get`, `--list`), writes to `.git/hooks/**` or `.git/config`. The hooks themselves (`githook.py`)
+        a read (`--get`, `--list`), writes to `.git/hooks/**` or `.git/config`. The hooks themselves (`guard/githook.py`)
         are the real enforcement of the secret, push and protected-file rules inside task worktrees; this check
         only keeps the agent from removing them.
     Best effort: it understands `git -C dir` and `-c k=v`, but not variables, subshell expansion or scripts.

@@ -7,6 +7,6 @@
 #   ruff check houselib bin tests
 #
 # ruff: the project had no configuration, so every setting below is the ruff default (0.17.5). The empty table
-# pins the project root here; `ruff check --show-settings houselib/fm.py` must stay identical to the dump taken
+# pins the project root here; `ruff check --show-settings houselib/common/fm.py` must stay identical to the dump taken
 # before this file existed (R11), apart from the "Settings path" line.
 [tool.ruff]

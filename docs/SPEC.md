@@ -40,6 +40,8 @@ house/                          # repo systemu (GitHub, prywatne)
 │   ├── claude-code/            # generuje .claude/agents + .claude/skills/house-* w repo konkursu
 │   └── codex/                  # AGENTS.md + wrapper `codex exec`
 ├── bin/house                   # CLI (Python, tylko stdlib)
+├── houselib/                   # kod CLI i logiki, pakiety i warstwy: docs/modules/architecture.md
+├── tests/                      # testy (unittest), podkatalogi lustrzane do pakietów houselib/
 ├── contests.yaml               # spis konkursów: nazwa → URL repo
 ├── contests/                   # w .gitignore; każdy konkurs to NIEZALEŻNY klon
 └── docs/

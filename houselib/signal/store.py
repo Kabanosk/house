@@ -716,7 +716,7 @@ def _archive_chat(chat: str, alias: str, items: list[dict], unlink: set) -> str 
               and e.get("kind") in ("message", "other", "reaction", "edit", "delete")]
     if not events:
         return None
-    from .read import parse_iso
+    from .read import parse_iso  # lazy: cycle
     times = sorted(t for t in (parse_iso(e.get("time")) for e in events) if t)
     span = f"{times[0]:%Y%m%d}-{times[-1]:%Y%m%d}" if times else "bez-daty"
     folder = _private_dir(store_dir() / "archive")
@@ -757,7 +757,7 @@ def archivable() -> dict[str, str]:
 
 def _inactive_chats(items: list[dict], now: datetime) -> dict[str, str]:
     """`archivable()` chats with no message for 180 days."""
-    from .read import parse_iso
+    from .read import parse_iso  # lazy: cycle
     groups = archivable()
     newest: dict[str, datetime] = {}
     for e in items:
@@ -784,7 +784,7 @@ def compact(now: datetime | None = None, force_archive: set[str] | frozenset = f
         `{"skipped": "magazyn zajęty"}` when `store.lock` is not available.
     """
     from . import chats as signalchats
-    from .read import parse_iso
+    from .read import parse_iso  # lazy: cycle
     now = now or datetime.now().astimezone()
     allowed_archive = archivable() if force_archive else {}
     refused = [c for c in force_archive if c not in allowed_archive]
@@ -887,7 +887,7 @@ def compact(now: datetime | None = None, force_archive: set[str] | frozenset = f
 
 
 def _transcript(rows: list[dict]) -> str:
-    from .read import parse_iso
+    from .read import parse_iso  # lazy: cycle
     out = []
     for r in rows:
         if r.get("kind") not in ("message", "other"):

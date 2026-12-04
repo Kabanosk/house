@@ -417,8 +417,8 @@ def maybe_pull(offline: bool, now: datetime | None = None) -> str | None:
     """
     if offline:
         return None
-    from . import client as signal
-    from . import store as signalstore
+    from . import client as signal  # lazy: cycle
+    from . import store as signalstore  # lazy: cycle
     sig = signal.from_config()
     if sig is None:
         return "Signal wyłączony, pokazuję zapisane"

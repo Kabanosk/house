@@ -140,7 +140,7 @@ class Signal:
             last = (r.stdout.strip().splitlines() or [""])[-1].strip()
             ts = int(last) if last.isdigit() else None
         try:
-            from . import store as signalstore
+            from . import store as signalstore  # lazy: cycle
             signalstore.record_out(self.account, group_id or "self", text, ts, attachments=attachments, quote=quote,
                                    meta={"origin": "python", **(meta or {})})
         except Exception:  # noqa: BLE001, S110 — the log must never turn a delivered message into a failure
