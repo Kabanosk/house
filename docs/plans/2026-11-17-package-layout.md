@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Split the flat `houselib/` (36 files on `origin/main` 8a75959, 12.7k lines) into packages with a one-directional import rule,
+**Goal:** Split the flat `houselib/` (38 files on `origin/main` 6380b40, 13.1k lines) into packages with a one-directional import rule,
 without changing behaviour. Requirements R1–R12 are in the spec and are referenced below.
 
 **Spec:** `docs/specs/2026-11-17-package-layout-design.md` (read it first: target tree §4, layers and the edges to
@@ -203,7 +203,9 @@ A throwaway script (`tools/relayout.py`) does the mechanical part (moving import
 **Precondition:** bugfix plan merged. **Layer:** 2.
 
 - [ ] Split `guard.py` into the files in spec §4 with no logic change. Re-read `grep -n "^def \|^[A-Z_]* = " houselib/guard.py`
-  first: the list below is from `origin/main` 8a75959 and the bugfix plan changes it. Assignment:
+  first: the list below is from `origin/main` 8a75959 and PR #23 (B1–B9) changed it: `_unwrap` and `_argv` (next to
+  `WRAPPERS`) go to `shell.py`, `_toplevel` to `gitpaths.py`, `SQUASH_REASON` and the `gh pr merge` rule inside `check_bash` to `rules.py`.
+  `guard.py` is 893 lines now. Assignment:
   `shell.py`: `CONTROL`, `REDIRECTS`, `_HEREDOC_RE`, `_normalize`, `_tokens`, `_segments`, `_git_parts`, `_written_paths`,
   `WRAPPERS`, and the helper the bugfix plan adds in place of `_runs_signal_cli`/`_command_name` (if those two still exist,
   they go to `signal_rules.py`); `gitpaths.py`: `_git`, `contest_root`, `repo_relative`, `_status` (git plumbing, used by
@@ -243,7 +245,8 @@ A throwaway script (`tools/relayout.py`) does the mechanical part (moving import
 
 ## T7 — `workflow/` (R4)
 
-**Moves:** `checks`, `merge`, `review`, `exp`, `night`, `export`, `leaderboard` → `workflow.*`. **Layer:** 4.
+**Moves:** `checks`, `merge`, `review`, `exp`, `night`, `export`, `leaderboard`, `epic` → `workflow.*`. **Layer:** 4.
+`epic` imports only `common.fm` (spec §5).
 
 - [ ] Apply the phase recipe. `night` imports `bridge`, `signal` and `guard`: allowed (higher layer). `leaderboard`
   imports `signal.store.replace_durably` and `signal.read.parse_iso` (lazy): allowed; moving those two helpers to
@@ -280,7 +283,8 @@ and `export` is no longer needed after T2).
 
 ## T9 — `toolchain/` (R4)
 
-**Moves:** `doctor`, `setup`, `adapters`, `scaffold`, `context` → `toolchain.*`. **Layer:** 5.
+**Moves:** `doctor`, `setup`, `adapters`, `scaffold`, `context`, `repo_settings` → `toolchain.*`. **Layer:** 5.
+`repo_settings` has no `houselib` imports; `cli` passes `repo_settings.apply` to `scaffold`.
 
 - [ ] Apply the phase recipe. `scaffold` imported `doctor` from `workflow`'s perspective earlier; both are now in
   `toolchain`, so that edge is gone.
@@ -295,7 +299,7 @@ and `export` is no longer needed after T2).
 
 - [ ] Split by the mapping in spec §4. The current parser interleaves the groups (`doctor`, `check`, `merge`, `guard`,
   `notify`, `ask`, `inbox`, `signal`, `deadlines`, `night`, `review`, `exp`, `new`, `adapt`, `export`, `sync`, `setup`,
-  `lb`, `adopt`, `yc`; `cli.py:614–740` on 8a75959), so one `register(sub)` per group file would reorder `--help`.
+  `lb`, `adopt`, `epic`, `repo-settings`, `yc`; `build_parser` in `cli.py`), so one `register(sub)` per group file would reorder `--help`.
   Instead each group file exposes one `add_<command>(sub)` per command (`signal_cmds.register` stays as one call), and
   `build_parser()` in `cli/__init__.py` calls them in exactly the current order. `cmd_*` function names stay.
 - [ ] `HOUSE_ROOT` lookups: `contest_dir`, `_all_contests` and `cmd_setup` read it today as the `cli` module global
@@ -326,9 +330,9 @@ and `export` is no longer needed after T2).
   `test_signalread`, `test_signalchats`, `test_signalhost`, `test_signal_timer`, `test_signal_static`; `tests/guard/`: `test_guard`,
   `test_githook`; `tests/bridge/`: `test_notify`, `test_inbox`, `test_signal_hook`; `tests/workflow/`: `test_checks`,
   `test_check_cli`, `test_merge`, `test_review`, `test_review_fixes`, `test_exp`, `test_night`, `test_export`,
-  `test_leaderboard`; `tests/agent/`: `test_signalagent`,
+  `test_leaderboard`, `test_epic`; `tests/agent/`: `test_signalagent`,
   `test_agentdocker`, `test_agentproxy`; `tests/toolchain/`: `test_doctor`, `test_adapt`, `test_new`, `test_setup_adopt`,
-  `test_sync`, `test_context`; `tests/cli/`: `test_signal_cli`, `test_cli_surface`; `tests/content/`: `test_core_content`,
+  `test_sync`, `test_context`, `test_repo_settings`; `tests/cli/`: `test_signal_cli`, `test_cli_surface`; `tests/content/`: `test_core_content`,
   `test_agents`, `test_prior_art`, `test_vendor_skills`, `test_video_skills`, `test_yc`; `tests/integration/`:
   `test_e2e_fixes`, `test_matt_updates`, `test_research_adoptions`, `test_hook`. Rename the files to drop the redundant
   prefix only if the test count stays the same; otherwise leave names alone (renames are optional, not part of R10).
@@ -349,7 +353,7 @@ and `export` is no longer needed after T2).
   import order. Only the six imports of the cycle inside `signal` get `# lazy: cycle` (`client.Signal.send` →
   `store`; `store._archive_chat`, `_inactive_chats`, `compact`, `_transcript` → `read.parse_iso`;
   `read.maybe_pull` → `client`, `store`). Record the function-level import count the layers test prints in the
-  commit message (on 8a75959: 95 `from … import`, 100 with `import …`).
+  commit message (on 6380b40: 95 `from … import`, 100 with `import …`).
 - [ ] R5 test in `test_layers.py`: for every retired module name in the spec's move table (all flat modules except
   `hook`, `yc` and the three names reused as packages: `signal`, `guard`, `cli`), `importlib.import_module("houselib.<old>")`
   raises `ModuleNotFoundError`. For the reused names, assert they are packages without the old API:

@@ -1,28 +1,29 @@
 # Układ pakietów i warstwy zależności w `houselib` (2026-11-17)
 
 _Stan: **szkic do akceptacji przez Wojtka**. Dotyczy tylko struktury kodu, zachowanie systemu się nie zmienia.
-Pomiary z `origin/main` 8a75959 (2026-11-17), gdzie są już hooki git (PR #15, `houselib/githook.py`,
-`bin/house-githook`), śledzenie leaderboardu (PR #14, `houselib/leaderboard.py`) i host w wiadomościach Signala
-(PR #16, `houselib/signalhost.py`). Ten spec tylko je przenosi (§4, §8). Historia zmian dokumentu: §11.
+Pomiary z `origin/main` 6380b40 (2026-11-17), gdzie są już hooki git (PR #15, `houselib/githook.py`,
+`bin/house-githook`), śledzenie leaderboardu (PR #14, `houselib/leaderboard.py`), host w wiadomościach Signala
+(PR #16, `houselib/signalhost.py`), epiki (PR #22, `houselib/epic.py`, `houselib/repo_settings.py`) i poprawki guarda
+(PR #23, B1–B9). Ten spec tylko je przenosi (§4, §8). Historia zmian dokumentu: §11.
 Plan wykonania: `docs/plans/2026-11-17-package-layout.md`._
 
 ## 1. Po co
 
-Pomiar z 2026-11-17 (skrypt `ast` po `houselib/*.py` na `origin/main` 8a75959, 36 plików razem z `__init__.py`,
-12 676 linii):
+Pomiar z 2026-11-17 (skrypt `ast` po `houselib/*.py` na `origin/main` 6380b40, 38 plików razem z `__init__.py`,
+13 072 linii):
 
 - Płaski katalog miesza trzy systemy: orkiestrę konkursów (`checks`, `merge`, `exp`, `night`, `review`, …),
-  Signal (`signal*`, `notify`, `inbox`; 4 939 linii, 39% kodu) i agenta z Signala w Dockerze (`signalagent`,
+  Signal (`signal*`, `notify`, `inbox`; 4 958 linii, 38% kodu) i agenta z Signala w Dockerze (`signalagent`,
   `agentdocker`, `agentproxy`). Przedrostek `signal*` jest pakietem bez katalogu.
 - **Brak cykli importów na poziomie modułu, ale 95 instrukcji `from … import` wewnątrz funkcji** (100 razem
-  z `import …`; `signalagent` 31, `signalstore` 9, `cli` 8, `night` 7, `signalcli` 7, `signalread` 7, `doctor` 6,
-  `hook` 6, `leaderboard` 5, …). Takie importy ukrywają zależności
+  z `import …`; `signalagent` 31, `cli` 9, `signalcli` 9, `signalstore` 9, `hook` 7, `night` 7, `signalread` 7,
+  `doctor` 6, `leaderboard` 6, …). Takie importy ukrywają zależności
   w przeciwną stronę, które naprawdę istnieją. Po podziale na proponowane pakiety pomiar wykazał krawędzie w górę
   z `contest` i `signal` (tabela w §5). Sama reguła kierunku nie wystarczy, trzeba też poprawić kod,
   dlatego spec wymienia te poprawki.
 - Źródłem większości krawędzi są dwa moduły-worki: `notify` (ścieżka danych, nazwa i alias konkursu, cache grup,
   wysyłanie, pytania) i `signalcli` (komendy CLI wiszące w warstwie transportu).
-- Guard (830 linii, hooki git to osobne 211 linii w `githook`) łączy cztery rzeczy: tokenizer powłoki, reguły
+- Guard (893 linii, hooki git to osobne 211 linii w `githook`) łączy cztery rzeczy: tokenizer powłoki, reguły
   konkursu, reguły Signala i kontrolę diffu.
 - `CODE_ROOT` jest zdefiniowany dwa razy (`agentdocker`, `signalagent`) przez `Path(__file__).parents[1]`,
   więc przeniesienie plików do podkatalogu zmieniłoby go po cichu.
@@ -54,7 +55,7 @@ Każde wymaganie ma sposób sprawdzenia; plan przypisuje je do zadań.
 | R8 | Proxy Dockera startuje z nowej ścieżki modułu (`houselib.agent.proxy`), a już działający kontener ze starą komendą jest odtwarzany. | Test `agentdocker.ensure_proxy` (nowy): kontener z inną komendą jest usuwany i tworzony od nowa. |
 | R9 | Każdy commit jest zielony (testy i ruff) i jest jedną fazą lub jej częścią; pliki przenoszone przez `git mv`, żeby `git log --follow` działał. | Przegląd historii; `git bisect` ma sens. |
 | R10 | `tests/` odzwierciedla pakiety, polecenie uruchomienia jest zapisane w `pyproject.toml` i `CLAUDE.md`. | `python3 -m unittest discover -s tests -t . -q` z korzenia repo. |
-| R11 | `pyproject.toml` zawiera konfigurację ruff równoważną dzisiejszej (przechwyconej z `ruff check --show-settings`) i nie zmienia liczby uwag (`ruff check houselib bin tests`; liczba z T0, 19 na lokalnym `main` 2026-11-17). | Porównanie liczby uwag przed i po. |
+| R11 | `pyproject.toml` zawiera konfigurację ruff równoważną dzisiejszej (przechwyconej z `ruff check --show-settings`) i nie zmienia liczby uwag (`ruff check houselib bin tests`; liczba z T0: 30 na `origin/main` 6380b40, ruff 0.17.5 z ustawieniami domyślnymi, bo repo nie ma pliku konfiguracji). | Porównanie liczby uwag przed i po. |
 | R12 | Dokumentacja podaje nowe ścieżki: README, `docs/SPEC.md` §3, `docs/README.md`, `docs/modules/*.md` (szczególnie tabela modułów w `architecture.md`), docstringi `bin/*`, `CLAUDE.md`. Dokumentów historycznych (`docs/plans/*`, `docs/specs/*` sprzed tej zmiany) nie edytujemy. | `grep` po starych nazwach modułów poza `docs/plans`, `docs/specs`, `docs/research`: brak trafień. |
 
 ## 4. Docelowy układ
@@ -94,18 +95,18 @@ houselib/
 │   ├── inbox.py           #   dawniej inbox.py (bez running/all_running)
 │   └── reader.py          #   NOWY: reader_name (z signalread.py)
 ├── workflow/              # warstwa 4: praca nad konkursem
-│   └── checks.py  merge.py  review.py  exp.py  night.py  export.py  leaderboard.py
+│   └── checks.py  merge.py  review.py  exp.py  night.py  export.py  leaderboard.py  epic.py
 ├── agent/                 # warstwa 4: zadania z Signala w Dockerze
 │   ├── jobs.py            #   dawniej signalagent.py
 │   ├── docker.py          #   dawniej agentdocker.py
 │   └── proxy.py           #   dawniej agentproxy.py
 ├── toolchain/             # warstwa 5: ta maszyna i narzędzia na niej
-│   └── doctor.py  setup.py  adapters.py  scaffold.py  context.py
+│   └── doctor.py  setup.py  adapters.py  scaffold.py  context.py  repo_settings.py
 └── cli/                   # warstwa 6: parser i komendy
     ├── __init__.py        #   build_parser() (jedna uporządkowana lista add_<komenda>(sub)), main()
     ├── base.py            #   contest_dir(), _all_contests(), jedyne miejsce, gdzie CLI czyta HOUSE_ROOT
-    ├── contest_cmds.py    #   new, adopt, sync, adapt, export, yc
-    ├── work_cmds.py       #   check, merge, review, exp, guard, night, lb
+    ├── contest_cmds.py    #   new, adopt, sync, adapt, export, yc, repo-settings
+    ├── work_cmds.py       #   check, merge, review, exp, guard, night, lb, epic
     ├── chat_cmds.py       #   notify, ask, inbox, deadlines
     ├── machine_cmds.py    #   doctor, setup
     └── signal_cmds.py     #   dawniej signalcli.py
@@ -114,9 +115,9 @@ houselib/
 Tabela przeniesień (stary moduł → nowy): `fm`→`common.fm`, `gitutil`→`common.gitutil`, `spec`/`registry`/
 `questions`/`manifest`→`contest.*`, `signal`→`signal.client`, `signalstore`→`signal.store`, `signalparse`→
 `signal.parse`, `signalread`→`signal.read`, `signalchats`→`signal.chats`, `signalhost`→`signal.host`, `notify`→`bridge.notify`,
-`inbox`→`bridge.inbox`, `checks`/`merge`/`review`/`exp`/`night`/`export`/`leaderboard`→`workflow.*`,
+`inbox`→`bridge.inbox`, `checks`/`merge`/`review`/`exp`/`night`/`export`/`leaderboard`/`epic`→`workflow.*`,
 `signalagent`→`agent.jobs`,
-`agentdocker`→`agent.docker`, `agentproxy`→`agent.proxy`, `doctor`/`setup`/`adapters`/`scaffold`/`context`→
+`agentdocker`→`agent.docker`, `agentproxy`→`agent.proxy`, `doctor`/`setup`/`adapters`/`scaffold`/`context`/`repo_settings`→
 `toolchain.*`, `signalcli`→`cli.signal_cmds`, `guard`→`guard.*` (podział w §6.3), `githook`→`guard.githook`,
 `cli`→`cli.*`.
 
@@ -179,6 +180,8 @@ z importami w funkcjach; po tych naprawach zostaje tylko jawny wyjątek `agent.j
 | `notify→questions/registry/spec`, `notify→signal` | pytania i wysyłka | dozwolone (`bridge` 3) |
 | `signalcli→agentdocker/signalagent/setup/notify/guard` | komendy CLI w warstwie transportu | `signalcli`→`cli.signal_cmds` (warstwa 6) |
 | `scaffold→doctor` | wykrywanie narzędzi przy `house new` | oba w `toolchain` |
+| `epic→fm` | frontmatter zadania (jedyny import `epic`; `merge` nie importuje `epic`, woła go `cli.cmd_merge` przez `epic.target_for`) | dozwolone (`workflow` 4 > `common` 0); `epic` nie zależy od `checks` ani `merge` |
+| `repo_settings` | `gh api` przez `subprocess`, bez importów z `houselib` | brak krawędzi; woła go `cli`, a `scaffold` dostaje go jako argument (`repo_settings=repo_settings.apply`), więc `scaffold` go nie importuje |
 | `adapters→githook` | `house adapt` instaluje hooki | dozwolone (`toolchain` 5 > `guard` 2) |
 | `doctor→signalagent/inbox/notify/signal*` | raport stanu maszyny | dozwolone (warstwa 5) |
 | `night→inbox/notify/signal*/guard` | nocny dispatcher wysyła powiadomienia | dozwolone (`workflow` 4) |
@@ -264,8 +267,8 @@ i `from . import x`.
 
 ## 8. Kolejność względem innych prac
 
-1. Plan poprawek błędów (`2026-11-17-bugfix-guard-proxy-hook.md`) jest scalony, bo zmienia `guard.py`, który
-   ten refactor dzieli. Lokalny `main` jest zrównany z `origin/main`, a niezacommitowane kopie modułów w drzewie
+1. Plan poprawek błędów (`2026-11-17-bugfix-guard-proxy-hook.md`, B1–B9) jest scalony (PR #23), bo zmienia `guard.py`,
+   który ten refactor dzieli; PR #22 (epiki) też. Lokalny `main` jest zrównany z `origin/main`, a niezacommitowane kopie modułów w drzewie
    roboczym głównego checkoutu są usunięte.
 2. **Nie przed Collabothonem (20–22.11).** Żywy test Signala i nocne zadania z roadmapy mają pierwszeństwo.
 3. Okno zamrożenia: w trakcie faz T2–T10 nic innego nie wchodzi do `houselib/` ani `tests/`. Prace w toku są scalone wcześniej
