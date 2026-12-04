@@ -14,7 +14,7 @@ class E2EFixesTest(unittest.TestCase):
 
     def test_run_cleans_up_worktrees_after_merge(self):  # cleanup now lives in `house merge`
         self.assertIn("house merge", (SKILLS / "house-run/SKILL.md").read_text())
-        code = (HOUSE_ROOT / "houselib/merge.py").read_text()
+        code = (HOUSE_ROOT / "houselib/workflow/merge.py").read_text()
         self.assertIn('"worktree", "remove"', code)
         self.assertIn('"branch", "-d"', code)
 

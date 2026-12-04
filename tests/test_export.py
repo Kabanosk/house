@@ -2,7 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import export, scaffold
+from houselib import scaffold
+from houselib.workflow import export
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 

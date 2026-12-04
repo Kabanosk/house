@@ -3,8 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import checks, merge, scaffold
+from houselib import scaffold
 from houselib.common.fm import parse_frontmatter
+from houselib.workflow import checks, merge
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 CALC_OK = "def add(a, b):\n    return a + b\n"

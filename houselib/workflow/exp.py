@@ -37,9 +37,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from . import checks, guard
-from .common import gitutil
-from .contest import spec as specmod
+from .. import guard
+from ..common import gitutil
+from ..contest import spec as specmod
+from . import checks
 
 COLUMNS = ["id", "parent", "commit", "idea_id", "budget", "duration", "score", "status", "scorer", "time", "note",
            "command"]

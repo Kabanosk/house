@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 # --- phase tables (edit per phase) -------------------------------------------------------------------------------
-MOVES: dict[str, str] = {"notify": "bridge.notify", "inbox": "bridge.inbox"}
+MOVES: dict[str, str] = {m: f"workflow.{m}" for m in ("checks", "merge", "review", "exp", "night", "export", "leaderboard", "epic")}
 FUNCS: dict[tuple[str, str], str] = {}
 # ------------------------------------------------------------------------------------------------------------------
 

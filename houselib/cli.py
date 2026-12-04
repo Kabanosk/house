@@ -19,15 +19,9 @@ from pathlib import Path
 from . import (
     HOUSE_ROOT,
     adapters,
-    checks,
     context,
     doctor,
-    epic,
-    exp,
-    export,
     guard,
-    merge,
-    night,
     repo_settings,
     scaffold,
     setup,
@@ -37,6 +31,7 @@ from . import (
 from .bridge import inbox, notify
 from .contest import manifest, questions, registry
 from .guard import githook
+from .workflow import checks, epic, exp, export, merge, night
 
 
 def contest_dir(name: str) -> Path:
@@ -246,7 +241,7 @@ def cmd_review(args) -> int:
         0 when a review came back (findings are in the report, BLOCKERs included); 1 when the review failed
         (timeout, empty answer, no VERDICT line); 2 on bad arguments.
     """
-    from . import review
+    from .workflow import review
     target = contest_dir(args.name)
     if bool(args.task) == bool(args.since):
         print("error: give a task id or --since REF|last", file=sys.stderr)
@@ -569,7 +564,7 @@ def cmd_lb(args) -> int:
     """
     import json
     from datetime import datetime
-    from . import leaderboard
+    from .workflow import leaderboard
     if not args.target and args.action != "poll":
         raise ValueError(f"podaj {'URL strony' if args.action == 'agorize' else 'konkurs'}: house lb {args.action} …")
     if args.action == "agorize":

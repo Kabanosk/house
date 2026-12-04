@@ -8,8 +8,9 @@ from collections import namedtuple
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from houselib import adapters, checks, night, scaffold
+from houselib import adapters, scaffold
 from houselib.common.fm import parse_frontmatter
+from houselib.workflow import checks, night
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 Usage = namedtuple("Usage", "total used free")

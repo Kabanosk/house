@@ -1,4 +1,4 @@
-"""`houselib.leaderboard`: background polling of the official leaderboard, change summary for `/lb`."""
+"""`houselib.workflow.leaderboard`: background polling of the official leaderboard, change summary for `/lb`."""
 import json
 import subprocess
 import tempfile
@@ -6,7 +6,7 @@ import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from houselib import leaderboard as lb
+from houselib.workflow import leaderboard as lb
 from tests import helpers  # noqa: F401  (isolated data dir)
 
 T0 = datetime(2026, 11, 17, 12, 0).astimezone()

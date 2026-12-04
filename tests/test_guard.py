@@ -3,8 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import checks, guard, scaffold
+from houselib import guard, scaffold
 from houselib.guard import gitpaths
+from houselib.workflow import checks
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 TASK = ("---\nid: T001\ntitle: x\nstatus: todo\nowner: null\nbranch: task/T001-x\ndepends_on: []\n"

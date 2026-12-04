@@ -5,7 +5,7 @@ import time
 import unittest
 from pathlib import Path
 
-from houselib import checks
+from houselib.workflow import checks
 
 
 def task_text(acceptance: str, protected: str = "protected: []\n", status: str = "todo") -> str:

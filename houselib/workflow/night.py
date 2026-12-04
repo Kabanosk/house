@@ -30,10 +30,11 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import HOUSE_ROOT, checks, guard, merge
-from .common.fm import parse_frontmatter, set_fields
-from .contest import spec as specmod
-from .guard import gitpaths, rules
+from .. import HOUSE_ROOT, guard
+from ..common.fm import parse_frontmatter, set_fields
+from ..contest import spec as specmod
+from ..guard import gitpaths, rules
+from . import checks, merge
 
 MIN_FREE_GB, WARN_FREE_GB = 5, 10
 MAX_ATTEMPTS, MAX_CONSECUTIVE_FAILURES = 3, 5
@@ -366,9 +367,9 @@ def _ahead(contest: Path, branch: str) -> int:
 def _signal_round(contest: Path) -> None:
     """Process Signal answers and question deadlines for this contest; any error is swallowed."""
     try:
-        from .bridge import inbox
-        from .contest import registry
-        from .signal.client import from_config
+        from ..bridge import inbox
+        from ..contest import registry
+        from ..signal.client import from_config
         s = from_config()
         if s is not None:
             everyone = registry.all_running() or [contest]
@@ -382,7 +383,7 @@ def _signal_round(contest: Path) -> None:
 
 def _open_questions(house: Path) -> list[str]:
     """List `<id> <title>` of open questions in `.house/QUESTIONS.md`."""
-    from .contest import questions
+    from ..contest import questions
     path = house / "QUESTIONS.md"
     if not path.exists():
         return []
@@ -413,7 +414,7 @@ def _write_report(contest: Path, rep: NightReport, started: datetime, tampering:
         lines.append(f"| {a.task} | {a.n} | {a.outcome} | {details} | `{a.log}` |")
     if rep.signal_seq is not None:
         try:
-            from .signal.read import night_line
+            from ..signal.read import night_line
             lines += ["", night_line(rep.signal_seq)]
         except Exception:  # noqa: BLE001, S110 — the report must be written even if the store is unreadable
             pass
@@ -475,7 +476,7 @@ def run_night(contest: Path, hours: float = 8, max_tasks: int | None = None,
     started_at, t0 = datetime.now(), now()
     rep = NightReport()
     try:
-        from .signal import store as signalstore
+        from ..signal import store as signalstore
         rep.signal_seq = signalstore.last_seq()
     except Exception:  # noqa: BLE001, S110 — Signal trouble never stops the night
         pass
@@ -566,7 +567,7 @@ def run_night(contest: Path, hours: float = 8, max_tasks: int | None = None,
         rep.report_path = _write_report(contest, rep, started_at, tampering)
         _commit_paths(contest, [rep.report_path, house / "PROGRESS.md"], "chore(house): night report")
         try:
-            from .bridge import notify
+            from ..bridge import notify
             merged = sum(a.outcome == "merged" for a in rep.attempts)
             notify.send(contest, f"🌙 noc: {merged} scalonych, {len(rep.attempts) - merged} nieudanych prób; "
                         f"koniec: {rep.stopped_because}. Raport: {rep.report_path.name}", origin="night")

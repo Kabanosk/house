@@ -20,9 +20,10 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import exp, guard
+from . import guard
 from .common.fm import parse_frontmatter
 from .contest import spec as specmod
+from .workflow import exp
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 

@@ -40,7 +40,7 @@ def parse_every(text: str | None) -> timedelta:
 
 def config(contest: Path) -> dict | None:
     """The contest's `leaderboard` section: `{"cmd", "every", "team"}`; None without `leaderboard.cmd`."""
-    from .contest import spec as specmod
+    from ..contest import spec as specmod
     section = specmod.load_spec(Path(contest) / ".house").get("leaderboard")
     if not isinstance(section, dict) or not section.get("cmd"):
         return None
@@ -105,7 +105,7 @@ def poll_state(contest: Path) -> dict:
 
 
 def _write_state(contest: Path, state: dict) -> None:
-    from .signal.store import replace_durably
+    from ..signal.store import replace_durably
     replace_durably(_house(contest) / STATE, (json.dumps(state, ensure_ascii=False, indent=2) + "\n").encode())
 
 
@@ -132,7 +132,7 @@ def poll(contest: Path, now: datetime, run=subprocess.run, force: bool = False) 
     if cfg is None:
         return None
     state = poll_state(contest)
-    from .signal.read import parse_iso
+    from ..signal.read import parse_iso
     last = parse_iso(state["last_try"]) if state["last_try"] else None
     if not force and last and now - last < cfg["every"]:
         return None
@@ -246,7 +246,7 @@ def _us(old: list[dict], new: list[dict], team: str) -> str:
 
 
 def _clock(iso: str, now: datetime) -> str:
-    from .signal.read import parse_iso
+    from ..signal.read import parse_iso
     t = parse_iso(iso).astimezone(now.tzinfo)
     return t.strftime("%H:%M" if t.date() == now.date() else "%d.%m %H:%M")
 
@@ -260,7 +260,7 @@ def summary(contest: Path, seen_at: str | None, asked: datetime | None, now: dat
     """
     cfg = config(contest) or {}
     team = cfg.get("team")
-    from .signal.read import parse_iso
+    from ..signal.read import parse_iso
     snaps, state = snapshots(contest), poll_state(contest)
     failed = bool(state["error"]) and (not state["last_ok"] or not state["last_try"]
                                        or parse_iso(state["last_try"]) > parse_iso(state["last_ok"]))

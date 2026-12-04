@@ -13,8 +13,9 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from houselib import cli, exp, hook, scaffold
+from houselib import cli, hook, scaffold
 from houselib.common import gitutil
+from houselib.workflow import exp
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 SPEC = ("kind: optimize\nscoring:\n  metric: F1\n  direction: max\n  local_scorer: python3 score.py\n"
@@ -327,7 +328,7 @@ class ScorerIntegrityTest(ContestCase):
 class RobustnessTest(ContestCase):
     def test_interrupted_run_kills_the_command_and_records_crash(self):
         pidfile = Path(self._tmp.name) / "child.pid"
-        code = (f"import sys; sys.path.insert(0, {os.getcwd()!r}); from houselib import exp; "
+        code = (f"import sys; sys.path.insert(0, {os.getcwd()!r}); from houselib.workflow import exp; "
                 f"from pathlib import Path; exp.run_new(Path({str(self.c)!r}), 'best', 'echo $$ > {pidfile}; sleep 60')")
         proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):

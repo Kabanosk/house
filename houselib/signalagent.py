@@ -1143,8 +1143,8 @@ def _elapsed(job: Job, now: datetime) -> str:
 
 def _leaderboard(cmd: Command, sig, store: "JobStore", chats: dict | None, now: datetime, quote) -> list[str]:
     """`/lb`: per contest of the chat, changes since this chat's previous `/lb` (state `lb_seen`), never a fetch."""
-    from . import leaderboard
     from .signal.read import parse_iso
+    from .workflow import leaderboard
     contests = list((chats or {}).get(cmd.chat).contests) if (chats or {}).get(cmd.chat) else []
     if not contests:
         _say(sig, cmd.chat, "brak konkursu dla tej rozmowy", quote=quote)

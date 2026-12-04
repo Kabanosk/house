@@ -24,9 +24,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from . import checks, guard, review
-from .common.fm import parse_frontmatter, set_fields
-from .contest import questions
+from .. import guard
+from ..common.fm import parse_frontmatter, set_fields
+from ..contest import questions
+from . import checks, review
 
 FINISHED = ("merged", "done")
 

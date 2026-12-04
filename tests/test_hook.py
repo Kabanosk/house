@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import HOUSE_ROOT, checks, scaffold
+from houselib import HOUSE_ROOT, scaffold
+from houselib.workflow import checks
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 HOOK = str(HOUSE_ROOT / "bin/house-hook")

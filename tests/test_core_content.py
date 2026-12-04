@@ -59,7 +59,7 @@ class CoreContentTest(unittest.TestCase):
 
 class ExperimentsContentTest(unittest.TestCase):
     def test_experiments_template_header(self):
-        from houselib import exp
+        from houselib.workflow import exp
         header = (CORE / "templates/house/experiments.csv").read_text().splitlines()[0]
         self.assertEqual(header, ",".join(exp.COLUMNS))
 

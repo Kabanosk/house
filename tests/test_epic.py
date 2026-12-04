@@ -4,8 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import checks, epic, merge, scaffold
+from houselib import scaffold
 from houselib.common.fm import parse_frontmatter
+from houselib.workflow import checks, epic, merge
 from tests.helpers import FAKE_TOOLS, git, make_root
 from tests.test_merge import CALC_OK, TEST_CALC
 

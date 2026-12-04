@@ -22,9 +22,9 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
+from ..common.fm import parse_frontmatter
+from ..contest import spec as specmod
 from . import checks
-from .common.fm import parse_frontmatter
-from .contest import spec as specmod
 
 DEFAULT_BUDGET = 4
 DEFAULT_MINUTES = 20
