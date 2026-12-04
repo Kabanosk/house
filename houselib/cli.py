@@ -16,21 +16,11 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import (
-    HOUSE_ROOT,
-    adapters,
-    context,
-    doctor,
-    guard,
-    repo_settings,
-    scaffold,
-    setup,
-    signalcli,
-    yc,
-)
+from . import HOUSE_ROOT, guard, signalcli, yc
 from .bridge import inbox, notify
 from .contest import manifest, questions, registry
 from .guard import githook
+from .toolchain import adapters, context, doctor, repo_settings, scaffold, setup
 from .workflow import checks, epic, exp, export, merge, night
 
 

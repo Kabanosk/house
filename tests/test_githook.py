@@ -4,8 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import HOUSE_ROOT, guard, scaffold
+from houselib import HOUSE_ROOT, guard
 from houselib.guard import githook
+from houselib.toolchain import scaffold
 from houselib.workflow import checks
 from tests.helpers import FAKE_TOOLS, git, make_root
 
@@ -86,7 +87,7 @@ class InstallTest(HookCase):
         self.assertFalse((self.tmp / "team-hooks").exists())
 
     def test_adapt_installs_hooks(self):
-        from houselib import adapters
+        from houselib.toolchain import adapters
         (self.c / ".git/hooks/pre-commit").unlink()
         (self.c / ".git/hooks/pre-push").unlink()
         adapters.adapt(self.c, self.root, detect=lambda: FAKE_TOOLS)

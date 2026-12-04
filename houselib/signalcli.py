@@ -505,8 +505,8 @@ def cmd_agent(args) -> int:
     `off` works for anyone; `image` builds the job container image and starts the proxy (S7.1).
     Exit 0, 1 Signal not configured (tick, members), 2 no terminal / unknown job or chat.
     """
-    from . import setup
     from .agent import jobs as signalagent
+    from .toolchain import setup
     store = signalagent.JobStore()
     action = args.action
     if action == "tick":

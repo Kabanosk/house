@@ -4,9 +4,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import HOUSE_ROOT, adapters, scaffold
+from houselib import HOUSE_ROOT
 from houselib.common.fm import parse_frontmatter
 from houselib.contest import manifest
+from houselib.toolchain import adapters, scaffold
 from tests.helpers import FAKE_TOOLS, make_root
 
 NONE = {"claude": False, "codex": False, "cursor": False, "grok_bot": False,
@@ -213,7 +214,7 @@ class ClaudeSettingsTest(unittest.TestCase):
         self.assertEqual(sum("house-hook" in c for c in commands), 1)
 
     def test_user_hook_in_same_entry_survives(self):
-        from houselib import adapters as a
+        from houselib.toolchain import adapters as a
         mixed = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
             {"type": "command", "command": "/old/bin/house-hook pre-tool"},
             {"type": "command", "command": "my-lint"}]}]}, "permissions": "weird"}

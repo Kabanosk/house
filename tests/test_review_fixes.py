@@ -4,9 +4,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import HOUSE_ROOT, adapters, cli, scaffold
+from houselib import HOUSE_ROOT, cli
 from houselib.common import secrets
 from houselib.common.fm import parse_frontmatter
+from houselib.toolchain import adapters, scaffold
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 NONE = {"claude": False, "codex": False, "cursor": False, "grok_bot": False,

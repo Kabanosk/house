@@ -6,7 +6,8 @@ import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
 
-from houselib import cli, context
+from houselib import cli
+from houselib.toolchain import context
 
 
 def skill(d: Path, name: str, extra: str = "", description: str = "does a thing") -> Path:

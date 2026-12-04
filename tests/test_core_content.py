@@ -112,7 +112,7 @@ class CheckFlowContentTest(unittest.TestCase):
             self.assertNotIn("status: done", text, rel)
 
     def test_codex_driver_runs_house_check(self):
-        from houselib import adapters
+        from houselib.toolchain import adapters
         self.assertIn("house check", adapters.CODEX_DRIVER)
         self.assertNotIn("Set the task status", adapters.CODEX_DRIVER)
 

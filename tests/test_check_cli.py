@@ -6,7 +6,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from houselib import cli, scaffold
+from houselib import cli
+from houselib.toolchain import scaffold
 from tests.helpers import FAKE_TOOLS, make_root
 
 

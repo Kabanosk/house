@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import scaffold
 from houselib.common.fm import parse_frontmatter
+from houselib.toolchain import scaffold
 from houselib.workflow import checks, merge
 from tests.helpers import FAKE_TOOLS, git, make_root
 
@@ -260,7 +260,7 @@ class MergeTest(unittest.TestCase):
         self.assertIn(".env.prod", out.getvalue())
 
     def test_codex_driver_runs_guard_diff(self):
-        from houselib import adapters
+        from houselib.toolchain import adapters
         self.assertIn("house guard diff", adapters.CODEX_DRIVER)
 
     def test_interrupt_after_merge_rolls_back(self):

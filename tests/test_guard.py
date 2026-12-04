@@ -3,8 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import guard, scaffold
+from houselib import guard
 from houselib.guard import gitpaths
+from houselib.toolchain import scaffold
 from houselib.workflow import checks
 from tests.helpers import FAKE_TOOLS, git, make_root
 

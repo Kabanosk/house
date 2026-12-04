@@ -828,7 +828,7 @@ class AgentCliTest(TickTest):
         self.store.set_enabled(False)
         self.assertEqual(self.run_cli("on")[0], 2)
         self.assertFalse(self.store.enabled())
-        with __import__("unittest").mock.patch("houselib.setup.install_signal_timer") as timer:
+        with __import__("unittest").mock.patch("houselib.toolchain.setup.install_signal_timer") as timer:
             self.assertEqual(self.run_cli("on", tty=True)[0], 0)
         self.assertTrue(self.store.enabled())
         timer.assert_called_once()
@@ -838,7 +838,7 @@ class AgentCliTest(TickTest):
         self.add(fx.self_note(1000, "@claude x"))
         self.tick()
         (job,) = self.store.all()
-        with __import__("unittest").mock.patch("houselib.setup.install_signal_timer"):
+        with __import__("unittest").mock.patch("houselib.toolchain.setup.install_signal_timer"):
             code, _, _ = self.run_cli("off", "--kill")
         self.assertEqual(code, 0)
         self.assertFalse(self.store.enabled())

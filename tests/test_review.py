@@ -6,8 +6,8 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from houselib import scaffold
 from houselib.common.fm import set_fields
+from houselib.toolchain import scaffold
 from houselib.workflow import checks, merge, review
 from tests.helpers import FAKE_TOOLS, git, make_root
 

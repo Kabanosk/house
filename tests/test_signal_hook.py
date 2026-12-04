@@ -7,11 +7,12 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-from houselib import adapters, hook, scaffold
+from houselib import hook
 from houselib.bridge.reader import reader_name
 from houselib.signal import chats as signalchats
 from houselib.signal import read as signalread
 from houselib.signal import store as signalstore
+from houselib.toolchain import adapters, scaffold
 from tests import signal_fixtures as fx
 from tests.helpers import FAKE_TOOLS, git, make_root
 from tests.test_signalstore import FakeSig
@@ -147,7 +148,7 @@ class SetupSignalHookTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = make_root(Path(d))
             out = io.StringIO()
-            with mock.patch.object(cli, "HOUSE_ROOT", root), mock.patch("houselib.setup.install_user_skills") as inst, \
+            with mock.patch.object(cli, "HOUSE_ROOT", root), mock.patch("houselib.toolchain.setup.install_user_skills") as inst, \
                     contextlib.redirect_stdout(out):
                 self.assertEqual(cli.main(["setup", "--signal-hook"]), 0)
             inst.assert_not_called()

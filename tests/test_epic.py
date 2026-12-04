@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import scaffold
 from houselib.common.fm import parse_frontmatter
+from houselib.toolchain import scaffold
 from houselib.workflow import checks, epic, merge
 from tests.helpers import FAKE_TOOLS, git, make_root
 from tests.test_merge import CALC_OK, TEST_CALC
@@ -130,7 +130,7 @@ if __name__ == "__main__":
 
 class LinearHintsTest(unittest.TestCase):
     def test_hints_only_when_team_is_set(self):
-        from houselib import adapters
+        from houselib.toolchain import adapters
         with tempfile.TemporaryDirectory() as tmp:
             root = make_root(Path(tmp))
             c = scaffold.new_contest("c1", None, root=root, detect=lambda: FAKE_TOOLS)

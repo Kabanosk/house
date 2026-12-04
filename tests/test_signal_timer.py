@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from houselib import doctor, setup
+from houselib.toolchain import doctor, setup
 
 
 class FakeRun:
@@ -54,7 +54,7 @@ class TimerTest(unittest.TestCase):
     def test_unit_path_includes_docker(self):
         # docker from snap lives in /snap/bin, which systemd's minimal PATH lacks; S7 then silently ran jobs locally
         which = {"docker": "/snap/bin/docker"}.get
-        with mock.patch("houselib.setup.shutil.which", which):
+        with mock.patch("houselib.toolchain.setup.shutil.which", which):
             setup.install_signal_timer(self.root, home=self.home, run=FakeRun(), claude="/opt/claude/bin/claude")
         service = (self.home / ".config/systemd/user/house-signal-pull.service").read_text()
         self.assertIn("Environment=PATH=/opt/claude/bin:/snap/bin:/usr/local/bin:/usr/bin:/bin\n", service)
@@ -80,8 +80,8 @@ class TimerTest(unittest.TestCase):
 
         from houselib import cli
         out = io.StringIO()
-        with mock.patch("houselib.setup.install_signal_timer", return_value=[Path("/x.service"), Path("/x.timer")]) \
-                as inst, mock.patch("houselib.setup.install_user_skills") as skills, contextlib.redirect_stdout(out):
+        with mock.patch("houselib.toolchain.setup.install_signal_timer", return_value=[Path("/x.service"), Path("/x.timer")]) \
+                as inst, mock.patch("houselib.toolchain.setup.install_user_skills") as skills, contextlib.redirect_stdout(out):
             self.assertEqual(cli.main(["setup", "--signal-timer"]), 0)
         inst.assert_called_once()
         skills.assert_not_called()

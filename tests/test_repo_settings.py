@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import repo_settings, scaffold
+from houselib.toolchain import repo_settings, scaffold
 from tests.helpers import FAKE_TOOLS, make_root
 
 

@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import scaffold
 from houselib.contest import registry
+from houselib.toolchain import scaffold
 from tests.helpers import EMAIL, FAKE_TOOLS, git, make_root
 
 

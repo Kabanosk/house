@@ -3,8 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import HOUSE_ROOT, adapters, scaffold
+from houselib import HOUSE_ROOT
 from houselib.common.fm import parse_frontmatter
+from houselib.toolchain import adapters, scaffold
 from tests.helpers import FAKE_TOOLS, make_root
 
 SKILLS = HOUSE_ROOT / "adapters/claude-code/skills"

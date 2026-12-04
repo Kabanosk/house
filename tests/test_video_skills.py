@@ -6,7 +6,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from houselib import HOUSE_ROOT, cli, setup
+from houselib import HOUSE_ROOT, cli
+from houselib.toolchain import setup
 
 SKILL = "remotion-best-practices"
 

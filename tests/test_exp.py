@@ -13,8 +13,9 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from houselib import cli, hook, scaffold
+from houselib import cli, hook
 from houselib.common import gitutil
+from houselib.toolchain import scaffold
 from houselib.workflow import exp
 from tests.helpers import FAKE_TOOLS, git, make_root
 

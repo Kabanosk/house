@@ -11,9 +11,10 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import HOUSE_ROOT, doctor
-from .common.gitutil import git, identity, set_identity
-from .contest import registry
+from .. import HOUSE_ROOT
+from ..common.gitutil import git, identity, set_identity
+from ..contest import registry
+from . import doctor
 
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 

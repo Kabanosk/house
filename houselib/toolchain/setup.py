@@ -12,7 +12,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from . import HOUSE_ROOT
+from .. import HOUSE_ROOT
 
 
 def _same_tree(a: Path, b: Path) -> bool:

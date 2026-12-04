@@ -651,14 +651,14 @@ class AgentOnTest(CliCase):
                 return ["u-a"]
         with mock.patch("houselib.signalcli._tty", return_value=True), \
                 mock.patch("houselib.signal.client.from_config", return_value=Sig()), \
-                mock.patch("houselib.setup.install_signal_timer") as timer:
+                mock.patch("houselib.toolchain.setup.install_signal_timer") as timer:
             self.assertEqual(self.run_cli("agent", "on")[0], 0)
         self.assertEqual(store.state()["cursor"], signalstore.last_seq())
         self.assertEqual(store.members("gT"), ["u-a"])
         self.assertTrue(timer.call_args.kwargs.get("agent"))
 
     def test_off_keeps_tick_in_timer(self):
-        with mock.patch("houselib.setup.install_signal_timer") as timer:
+        with mock.patch("houselib.toolchain.setup.install_signal_timer") as timer:
             self.run_cli("agent", "off")
         self.assertTrue(timer.call_args.kwargs.get("agent"))
 

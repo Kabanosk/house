@@ -1,7 +1,8 @@
 """Regression tests for problems found in the end-to-end run (2026-11-05, e2e-wordcount)."""
 import unittest
 
-from houselib import HOUSE_ROOT, adapters
+from houselib import HOUSE_ROOT
+from houselib.toolchain import adapters
 
 SKILLS = HOUSE_ROOT / "adapters/claude-code/skills"
 

@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import HOUSE_ROOT, scaffold
+from houselib import HOUSE_ROOT
+from houselib.toolchain import scaffold
 from houselib.workflow import checks
 from tests.helpers import FAKE_TOOLS, git, make_root
 
@@ -119,7 +120,7 @@ class HookTest(unittest.TestCase):
             ask.assert_not_called()
 
     def test_doctor_alias_collisions(self):
-        from houselib import doctor
+        from houselib.toolchain import doctor
         a, b, old = (Path(self._tmp.name) / n for n in ("a", "b", "old"))
         for d, end in ((a, "null"), (b, "null"), (old, "2020-01-01")):
             (d / ".house").mkdir(parents=True)

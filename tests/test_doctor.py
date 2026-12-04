@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import doctor
+from houselib.toolchain import doctor
 
 
 def fake_run(outputs):
@@ -68,7 +68,7 @@ class SignalStatusTest(unittest.TestCase):
                         mock.patch("houselib.signal.client.read_config", return_value={"HOUSE_NOTIFY_CHANNEL": "signal"}),
                         mock.patch("houselib.signal.client.from_config",
                                    return_value=type("S", (), {"binary": "/x/signal-cli", "account": "+1"})()),
-                        mock.patch("houselib.doctor.signal_timer_status", return_value=None)]
+                        mock.patch("houselib.toolchain.doctor.signal_timer_status", return_value=None)]
         for p in self.patches:
             p.start()
 
