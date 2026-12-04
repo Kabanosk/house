@@ -1,10 +1,11 @@
-"""`houselib.githook` and `bin/house-githook`: git hooks that enforce the guard rules in task worktrees."""
+"""`houselib.guard.githook` and `bin/house-githook`: git hooks that enforce the guard rules in task worktrees."""
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import HOUSE_ROOT, checks, githook, guard, scaffold
+from houselib import HOUSE_ROOT, checks, guard, scaffold
+from houselib.guard import githook
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 TASK = ("---\nid: T001\ntitle: x\nstatus: todo\nowner: null\nbranch: task/T001-x\ndepends_on: []\n"

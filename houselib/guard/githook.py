@@ -31,8 +31,10 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import HOUSE_ROOT, guard
-from .contest import spec as specmod
+from .. import HOUSE_ROOT
+from ..contest import spec as specmod
+from .gitpaths import contest_root
+from .rules import looks_secret, protected_paths, protected_violation
 
 HOOKS = ("pre-commit", "pre-push")
 MARKER = "# house-githook v1"
@@ -134,7 +136,7 @@ def pre_commit(cwd: Path, index_file: str | None = None) -> list[str]:
         cwd: The directory the hook runs in (the worktree's top level).
         index_file: Value of `$GIT_INDEX_FILE` when git uses a temporary index (`commit -a`, `commit <path>`).
     """
-    contest = guard.contest_root(cwd)
+    contest = contest_root(cwd)
     if contest is None or not in_linked_worktree(cwd):
         return []
     env = {k: v for k, v in os.environ.items() if k not in GIT_ENV}
@@ -142,7 +144,7 @@ def pre_commit(cwd: Path, index_file: str | None = None) -> list[str]:
         env["GIT_INDEX_FILE"] = index_file
     gitdir = Path(_git(cwd, "rev-parse", "--absolute-git-dir").stdout.strip())
     sequence = any((gitdir / name).exists() for name in SEQUENCE_STATE)
-    protected = guard.protected_paths(contest)
+    protected = protected_paths(contest)
     problems = []
     for status, rel in _staged(cwd, env):
         content = None
@@ -153,10 +155,10 @@ def pre_commit(cwd: Path, index_file: str | None = None) -> list[str]:
             if rel == ".house" or rel.startswith(".house/"):
                 problems.append(f"{rel}: task branches must not carry .house/ files (write via $HOUSE_DIR)")
             else:
-                why = guard.protected_violation(contest, rel, content, protected)
+                why = protected_violation(contest, rel, content, protected)
                 if why:
                     problems.append(why)
-        if content is not None and guard.looks_secret(Path(rel).name, content):
+        if content is not None and looks_secret(Path(rel).name, content):
             problems.append(f"{rel} looks like a secret (keep keys in an ignored .env)")
     return problems
 
@@ -164,7 +166,7 @@ def pre_commit(cwd: Path, index_file: str | None = None) -> list[str]:
 def pre_push(cwd: Path, remote: str, lines: list[str]) -> list[str]:
     """Reasons to refuse the push from `cwd` to `remote`; `lines` are git's stdin lines
     `<local ref> <local sha> <remote ref> <remote sha>`. [] allows it."""
-    contest = guard.contest_root(cwd)
+    contest = contest_root(cwd)
     if contest is None or not in_linked_worktree(cwd):
         return []
     allow = specmod.get(specmod.load_spec(contest / ".house"), "guard.push_allow") or ["origin"]

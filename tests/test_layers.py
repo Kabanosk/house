@@ -122,7 +122,7 @@ class LayersTest(unittest.TestCase):
             "protected_paths", "scorer_files", "protected_violation", "looks_secret", "diff_violations",
             "frozen_tampering"]))
         public = {n for n in vars(guard) if not n.startswith("_")}
-        submodules = {"diff", "gitpaths", "rules", "shell", "signal_rules"}
+        submodules = {p.stem for p in (HOUSELIB / "guard").glob("*.py") if p.stem != "__init__"}
         self.assertEqual(public - submodules, set(guard.__all__))
 
 

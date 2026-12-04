@@ -19,11 +19,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import HOUSE_ROOT, doctor, githook
+from . import HOUSE_ROOT, doctor
 from .common import gitutil
 from .common.fm import parse_frontmatter
 from .common.gitutil import git
 from .contest import manifest, spec
+from .guard import githook
 from .scaffold import install_core
 from .setup import _same_tree
 

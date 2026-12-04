@@ -25,7 +25,6 @@ from . import (
     epic,
     exp,
     export,
-    githook,
     guard,
     inbox,
     merge,
@@ -38,6 +37,7 @@ from . import (
     yc,
 )
 from .contest import manifest, questions, registry
+from .guard import githook
 
 
 def contest_dir(name: str) -> Path:
