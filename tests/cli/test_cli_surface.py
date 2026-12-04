@@ -1,5 +1,8 @@
 """R2: `house --help` and the --help of every (sub)command stay byte-identical across the layout refactor.
 
+Help is compared with runs of whitespace collapsed: argparse wraps the usage line differently across Python
+versions (3.12 vs 3.13+), and that is not a change of the surface.
+
 Regenerate the snapshot deliberately with `UPDATE_SNAPSHOT=1 python3 -m unittest tests.cli.test_cli_surface`
 (or `... discover -s tests -t . -p test_cli_surface.py`)."""
 import argparse
@@ -22,6 +25,10 @@ def _walk(parser: argparse.ArgumentParser, path: str, out: dict[str, str]) -> No
                 _walk(sub, f"{path} {name}", out)
 
 
+def _norm(text: str) -> str:
+    return " ".join(text.split())
+
+
 def collect() -> dict[str, str]:
     with mock.patch.dict(os.environ, {"COLUMNS": "100"}):
         parser = cli.build_parser()
@@ -42,7 +49,7 @@ class CliSurfaceTest(unittest.TestCase):
             stored = json.load(f)
         self.assertEqual(sorted(stored), sorted(current))
         for key in stored:
-            self.assertEqual(stored[key], current[key], key)
+            self.assertEqual(_norm(stored[key]), _norm(current[key]), key)
 
     def test_snapshot_covers_main_commands(self):
         for key in ("house", "house signal", "house signal agent", "house exp", "house guard", "house night"):
