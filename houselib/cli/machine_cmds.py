@@ -78,6 +78,12 @@ def cmd_setup(args) -> int:
         print(f"  note: {setup.REMOTION_LICENSE_NOTE}")
     else:
         print(f"! skill {setup.REMOTION_SKILL} skipped (offline and no cache); re-run `house setup` when online")
+    taste = setup.fetch_taste_skill()
+    if taste:
+        print(f"✓ skill {taste} → ~/.claude/skills/{taste} (fetched from {setup.TASTE_REPO})")
+        print(f"  note: {setup.TASTE_LICENSE_NOTE}")
+    else:
+        print(f"! skill {setup.TASTE_SKILL} skipped (offline and no cache); re-run `house setup` when online")
     tools = doctor.detect()
     print(doctor.summary(tools))
     try:
