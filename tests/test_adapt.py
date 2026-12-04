@@ -4,8 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import HOUSE_ROOT, adapters, manifest, scaffold
+from houselib import HOUSE_ROOT, adapters, scaffold
 from houselib.common.fm import parse_frontmatter
+from houselib.contest import manifest
 from tests.helpers import FAKE_TOOLS, make_root
 
 NONE = {"claude": False, "codex": False, "cursor": False, "grok_bot": False,

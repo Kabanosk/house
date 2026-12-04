@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib.registry import add, load
+from houselib.contest.registry import add, load
 
 
 class RegistryTest(unittest.TestCase):

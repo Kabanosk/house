@@ -21,9 +21,10 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from . import questions, registry, signalhost
-from . import spec as specmod
+from . import signalhost
 from .common.paths import data_dir
+from .contest import questions, registry
+from .contest import spec as specmod
 from .signal import from_config
 
 

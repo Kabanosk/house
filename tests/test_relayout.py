@@ -69,6 +69,22 @@ class RewriteTest(unittest.TestCase):
         out, _ = rewrite("from .signalchats import allowed\n", "houselib/signal/store.py")
         self.assertEqual(out, "from .chats import allowed\n")
 
+    def test_moved_file_reaches_flat_modules_with_double_dot(self):
+        # contest/registry.py moved from the flat houselib/: HOUSE_ROOT and a still-flat module are one level up now
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "houselib" / "contest").mkdir(parents=True)
+            (root / "houselib" / "checks.py").write_text("")
+            (root / "houselib" / "contest" / "identity.py").write_text("")
+            cfg = relayout.Config(moves={"registry": "contest.registry", "spec": "contest.spec"})
+            src = ("from . import HOUSE_ROOT, spec\nfrom .checks import x\nfrom . import identity\n"
+                   "from .fm import y\n")
+            out, _ = relayout.rewrite_source(src, Path("houselib/contest/registry.py"), cfg, root)
+            self.assertEqual(out, "from . import spec\nfrom .. import HOUSE_ROOT\nfrom ..checks import x\n"
+                                  "from . import identity\nfrom ..fm import y\n")
+            again, _ = relayout.rewrite_source(out, Path("houselib/contest/registry.py"), cfg, root)
+            self.assertEqual(again, out)
+
     def test_comments_and_paths(self):
         out, _ = rewrite("# see houselib/signalstore.py and houselib.notify\nx = 1\n", "houselib/x.py")
         self.assertEqual(out, "# see houselib/signal/store.py and houselib.bridge.notify\nx = 1\n")

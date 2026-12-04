@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import manifest
+from houselib.contest import manifest
 
 ALL_OURS = lambda rel: True
 NONE_OURS = lambda rel: False

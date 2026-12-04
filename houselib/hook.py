@@ -21,8 +21,8 @@ from datetime import datetime
 from pathlib import Path
 
 from . import exp, guard
-from . import spec as specmod
 from .common.fm import parse_frontmatter
+from .contest import spec as specmod
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 

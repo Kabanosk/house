@@ -40,7 +40,7 @@ def parse_every(text: str | None) -> timedelta:
 
 def config(contest: Path) -> dict | None:
     """The contest's `leaderboard` section: `{"cmd", "every", "team"}`; None without `leaderboard.cmd`."""
-    from . import spec as specmod
+    from .contest import spec as specmod
     section = specmod.load_spec(Path(contest) / ".house").get("leaderboard")
     if not isinstance(section, dict) or not section.get("cmd"):
         return None

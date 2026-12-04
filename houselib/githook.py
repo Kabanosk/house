@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import HOUSE_ROOT, guard
-from . import spec as specmod
+from .contest import spec as specmod
 
 HOOKS = ("pre-commit", "pre-push")
 MARKER = "# house-githook v1"

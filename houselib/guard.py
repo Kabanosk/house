@@ -24,9 +24,9 @@ import shlex
 import subprocess
 from pathlib import Path
 
-from . import spec as specmod
 from .common.fm import parse_frontmatter
 from .common.secrets import SECRET_RES
+from .contest import spec as specmod
 
 CONTROL = {"&&", "||", ";", "|", "&", ";;"}
 REDIRECTS = {">", ">>", ">|", "&>", "&>>", "1>", "2>"}

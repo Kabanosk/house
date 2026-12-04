@@ -64,7 +64,7 @@ class ExperimentsContentTest(unittest.TestCase):
         self.assertEqual(header, ",".join(exp.COLUMNS))
 
     def test_spec_template_has_exp_knobs(self):
-        from houselib import spec as specmod
+        from houselib.contest import spec as specmod
         s = specmod.load_spec(CORE / "templates/house")
         text = (CORE / "templates/house/spec.yaml").read_text()
         self.assertRegex(text, r"(?m)^scoring:.*(?:\n  .*)*?\n  direction: null")
@@ -135,7 +135,7 @@ class SignalContentTest(unittest.TestCase):
         import tempfile
         from pathlib import Path
 
-        from houselib import spec
+        from houselib.contest import spec
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "spec.yaml").write_text(self.read("core/templates/house/spec.yaml"))
             s = spec.load_spec(Path(d))
@@ -177,7 +177,7 @@ class ReviewContentTest(unittest.TestCase):
         import tempfile
         from pathlib import Path
 
-        from houselib import spec
+        from houselib.contest import spec
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "spec.yaml").write_text(self.read("core/templates/house/spec.yaml"))
             s = spec.load_spec(Path(d))

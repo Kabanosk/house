@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 # --- phase tables (edit per phase) -------------------------------------------------------------------------------
-MOVES: dict[str, str] = {"fm": "common.fm", "gitutil": "common.gitutil"}
+MOVES: dict[str, str] = {m: f"contest.{m}" for m in ("spec", "registry", "questions", "manifest")}
 FUNCS: dict[tuple[str, str], str] = {}
 # ------------------------------------------------------------------------------------------------------------------
 
@@ -78,17 +78,16 @@ def file_package(rel: Path) -> tuple[list[str], list[str]] | None:
     return parts, parts[:-1]
 
 
-def _ref(target_pkg: list[str], file_pkg: list[str] | None) -> str:
-    """Module reference to a package from a file: relative inside houselib/, absolute elsewhere."""
+def _ref(parts: list[str], file_pkg: list[str] | None) -> str:
+    """Module reference to a dotted path: relative inside houselib/, absolute elsewhere."""
     if file_pkg is None:
-        return ".".join(["houselib", *target_pkg])
+        return ".".join(["houselib", *parts])
     common = 0
-    for a, b in zip(file_pkg, target_pkg):
+    for a, b in zip(file_pkg, parts):
         if a != b:
             break
         common += 1
-    level = len(file_pkg) - common + 1
-    return "." * level + ".".join(target_pkg[common:])
+    return "." * (len(file_pkg) - common + 1) + ".".join(parts[common:])
 
 
 def _render(module: str, items: list[tuple[str, str | None]]) -> str:
@@ -100,88 +99,70 @@ def _render(module: str, items: list[tuple[str, str | None]]) -> str:
     return f"from {module} import (\n{body})"
 
 
-def _resolve(node: ast.ImportFrom, rel: Path, moved: bool) -> str | None:
-    """Dotted module (relative to houselib/, '' for the root) an ImportFrom points at, or None if not houselib."""
-    fp = file_package(rel)
+def _is_module(pkg: list[str], name: str, root: Path | None) -> bool:
+    return root is not None and ((root / "houselib").joinpath(*pkg, name + ".py").is_file()
+                                 or (root / "houselib").joinpath(*pkg, name, "__init__.py").is_file())
+
+
+def _bases(node: ast.ImportFrom, rel: Path, cfg: Config, moved: bool, root: Path | None) -> list[str] | None:
+    """Per imported name, the dotted module (relative to houselib/, '' = root) the statement meant it to come from.
+
+    None when the statement does not point into houselib. In a file moved in this phase, a level-1 import is read the
+    way it was written in the flat houselib/ (relative to the root) unless the name is a sibling module of the new
+    package that was not itself moved."""
     module = node.module or ""
     if node.level == 0:
         if module == "houselib":
-            return ""
+            return [""] * len(node.names)
         if module.startswith("houselib."):
-            return module[len("houselib."):]
-        return None
-    if fp is None:
-        return None
-    _, pkg = fp
-    if node.level == 1 and moved:
-        base: list[str] = []  # written in the flat houselib/
-    else:
-        base = pkg[: len(pkg) - (node.level - 1)] if node.level - 1 <= len(pkg) else []
-    return ".".join([*base, *([module] if module else [])])
-
-
-def _rewrite_importfrom(node: ast.ImportFrom, rel: Path, cfg: Config, moved: bool) -> list[str] | None:
-    absmod = _resolve(node, rel, moved)
-    if absmod is None:
+            return [module[len("houselib."):]] * len(node.names)
         return None
     fp = file_package(rel)
-    file_pkg = fp[1] if fp else None
-    keep: list[tuple[str, str | None]] = []
-    groups: dict[str, list[tuple[str, str | None]]] = {}
-    changed = False
-
-    def add(mod: str, name: str, alias: str | None) -> None:
-        groups.setdefault(mod, []).append((name, alias))
-
-    for a in node.names:
-        name, asname = a.name, a.asname
-        if absmod == "":
-            new = cfg.moves.get(name)
-            if new is None:
-                keep.append((name, asname))
-                continue
-            pkg, _, last = new.rpartition(".")
-            add(_ref(pkg.split(".") if pkg else [], file_pkg), last, asname or (name if last != name else None))
-            changed = True
-            continue
-        if (absmod, name) in cfg.funcs:
-            target = cfg.funcs[(absmod, name)]
-            add(_ref_module(target, file_pkg), name, asname)
-            changed = True
-            continue
-        if absmod in cfg.moves:
-            new = cfg.moves[absmod]
-            if new.startswith(absmod + ".") and f"{absmod}.{name}" in cfg.new_modules:
-                keep.append((name, asname))  # already a submodule of the new package
-                continue
-            add(_ref_module(new, file_pkg), name, asname)
-            changed = True
-            continue
-        keep.append((name, asname))
-    if not changed:
+    if fp is None:
         return None
-    out: list[str] = []
-    if keep:
-        mod_text = "." * node.level + (node.module or "")
-        out.append(_render(mod_text, keep))
-    for mod, items in groups.items():
-        out.append(_render(mod, items))
+    pkg = fp[1]
+    if not (node.level == 1 and moved):
+        base = pkg[: len(pkg) - (node.level - 1)] if node.level - 1 <= len(pkg) else []
+        return [".".join([*base, *([module] if module else [])])] * len(node.names)
+    out = []
+    for a in node.names:
+        first = (module.split(".")[0] if module else a.name)
+        sibling = first not in cfg.moves and _is_module(pkg, first, root)
+        base = pkg if sibling else []
+        out.append(".".join([*base, *([module] if module else [])]))
     return out
 
 
-def _ref_module(dotted: str, file_pkg: list[str] | None) -> str:
-    """Reference to a module (not a package): relative or absolute path text."""
-    parts = dotted.split(".")
-    if file_pkg is None:
-        return ".".join(["houselib", *parts])
-    common = 0
-    for a, b in zip(file_pkg, parts):
-        if a != b:
-            break
-        common += 1
-    level = len(file_pkg) - common + 1
-    rest = parts[common:]
-    return "." * level + ".".join(rest)
+def _rewrite_importfrom(node: ast.ImportFrom, rel: Path, cfg: Config, moved: bool, root: Path | None
+                        ) -> list[str] | None:
+    bases = _bases(node, rel, cfg, moved, root)
+    if bases is None:
+        return None
+    fp = file_package(rel)
+    file_pkg = fp[1] if fp else None
+    original = "." * node.level + (node.module or "")
+    groups: dict[str, list[tuple[str, str | None]]] = {}
+    changed = False
+    for a, absmod in zip(node.names, bases):
+        name, asname = a.name, a.asname
+        if absmod == "" and name in cfg.moves:
+            pkg, _, last = cfg.moves[name].rpartition(".")
+            target, item = pkg, (last, asname or (name if last != name else None))
+        elif (absmod, name) in cfg.funcs:
+            target, item = cfg.funcs[(absmod, name)], (name, asname)
+        elif absmod in cfg.moves and not (cfg.moves[absmod].startswith(absmod + ".")
+                                          and f"{absmod}.{name}" in cfg.new_modules):
+            target, item = cfg.moves[absmod], (name, asname)
+        else:
+            target, item = absmod, (name, asname)
+        ref = _ref(target.split(".") if target else [], file_pkg)
+        if (target, item) != (absmod, (name, asname)) or ref != original:
+            changed = True
+        groups.setdefault(ref, []).append(item)
+    if not changed:
+        return None
+    ordered = sorted(groups.items(), key=lambda kv: kv[0] != original)  # the untouched part stays first
+    return [_render(ref, items) for ref, items in ordered]
 
 
 def _text_rules(text: str, cfg: Config) -> str:
@@ -211,7 +192,7 @@ def _text_rules(text: str, cfg: Config) -> str:
     return pathre.sub(path_sub, dotted.sub(dotted_sub, text))
 
 
-def moved_uses(tree: ast.AST, rel: Path, cfg: Config, moved: bool) -> list[str]:
+def moved_uses(tree: ast.AST, rel: Path, cfg: Config, moved: bool, root: Path | None) -> list[str]:
     """Rule 4: `<old module>.<moved function>` through a local name bound to the old module (report only)."""
     if not cfg.funcs:
         return []
@@ -221,10 +202,10 @@ def moved_uses(tree: ast.AST, rel: Path, cfg: Config, moved: bool) -> list[str]:
     bound: dict[str, str] = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
-            absmod = _resolve(node, rel, moved)
-            if absmod is None:
+            bases = _bases(node, rel, cfg, moved, root)
+            if bases is None:
                 continue
-            for a in node.names:
+            for a, absmod in zip(node.names, bases):
                 full = f"{absmod}.{a.name}" if absmod else a.name
                 for old, names in ident.items():
                     if full in names:
@@ -238,7 +219,7 @@ def moved_uses(tree: ast.AST, rel: Path, cfg: Config, moved: bool) -> list[str]:
     return found
 
 
-def rewrite_source(src: str, rel: Path, cfg: Config) -> tuple[str, list[str]]:
+def rewrite_source(src: str, rel: Path, cfg: Config, root: Path | None = None) -> tuple[str, list[str]]:
     """Return (new source, reports). Raises Unsupported when a statement needs a hand fix."""
     try:
         tree = ast.parse(src)
@@ -256,7 +237,7 @@ def rewrite_source(src: str, rel: Path, cfg: Config) -> tuple[str, list[str]]:
         start = _abs_offset(lines, starts, node.lineno, node.col_offset)
         end = _abs_offset(lines, starts, node.end_lineno, node.end_col_offset)
         spans.append((start, end))
-        new = _rewrite_importfrom(node, rel, cfg, moved)
+        new = _rewrite_importfrom(node, rel, cfg, moved, root)
         if new is None:
             continue
         old_text = src[start:end]
@@ -281,7 +262,7 @@ def rewrite_source(src: str, rel: Path, cfg: Config) -> tuple[str, list[str]]:
     out = src
     for s, e, t in sorted(edits, reverse=True):
         out = out[:s] + t + out[e:]
-    return out, moved_uses(tree, rel, cfg, moved)
+    return out, moved_uses(tree, rel, cfg, moved, root)
 
 
 def _ruff(args: list[str], text: str, name: str) -> subprocess.CompletedProcess:
@@ -321,7 +302,7 @@ def run(root: Path, cfg: Config, paths: tuple[str, ...] = DEFAULT_PATHS, apply: 
     for f in iter_files(root, paths):
         rel = f.relative_to(root)
         src = f.read_text()
-        new, rep = rewrite_source(src, rel, cfg)
+        new, rep = rewrite_source(src, rel, cfg, root)
         reports += rep
         if new == src:
             continue

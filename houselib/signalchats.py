@@ -193,7 +193,7 @@ def allowed(sig=None, contests: list[Path] | None = None) -> dict[str, Chat]:
 def _allowed_contests(sig, contests: list[Path] | None) -> dict[str, Chat]:
     """Note to Self plus the groups of running contests (see `allowed`)."""
     from . import inbox
-    from . import spec as specmod
+    from .contest import spec as specmod
     running = inbox.all_running() if contests is None else inbox.running(contests)
     out = {SELF: Chat(SELF, SELF, "Notatka do siebie", "zawsze")}
     for c in running:

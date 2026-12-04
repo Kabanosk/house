@@ -6,8 +6,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from houselib import notify, questions
+from houselib import notify
 from houselib.common.paths import data_dir
+from houselib.contest import questions
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
 QS = ("# Q\n\n## Q-001 [open] Które zgłoszenie finalne?\n- **Opcje:** A) lgbm B) ensemble\n"

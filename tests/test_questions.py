@@ -1,12 +1,12 @@
-"""`houselib.questions`: parse QUESTIONS.md, record answers, deadlines."""
+"""`houselib.contest.questions`: parse QUESTIONS.md, record answers, deadlines."""
 import json
 import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
 
-from houselib import questions
 from houselib.common.fm import parse_frontmatter
+from houselib.contest import questions
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
 QS = """# Pytania do człowieka

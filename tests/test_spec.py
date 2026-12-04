@@ -3,7 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import HOUSE_ROOT, spec
+from houselib import HOUSE_ROOT
+from houselib.contest import spec
 
 
 class SpecTest(unittest.TestCase):

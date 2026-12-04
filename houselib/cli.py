@@ -28,18 +28,16 @@ from . import (
     githook,
     guard,
     inbox,
-    manifest,
     merge,
     night,
     notify,
-    questions,
-    registry,
     repo_settings,
     scaffold,
     setup,
     signalcli,
     yc,
 )
+from .contest import manifest, questions, registry
 
 
 def contest_dir(name: str) -> Path:

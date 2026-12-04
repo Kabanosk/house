@@ -2,7 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import doctor, registry, scaffold, setup
+from houselib import doctor, scaffold, setup
+from houselib.contest import registry
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 NONE = {"claude": False, "codex": False, "cursor": False, "grok_bot": False, "uv": False, "ruff": False,

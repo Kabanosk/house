@@ -31,8 +31,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from . import HOUSE_ROOT, checks, guard, merge
-from . import spec as specmod
 from .common.fm import parse_frontmatter, set_fields
+from .contest import spec as specmod
 
 MIN_FREE_GB, WARN_FREE_GB = 5, 10
 MAX_ATTEMPTS, MAX_CONSECUTIVE_FAILURES = 3, 5
@@ -380,7 +380,7 @@ def _signal_round(contest: Path) -> None:
 
 def _open_questions(house: Path) -> list[str]:
     """List `<id> <title>` of open questions in `.house/QUESTIONS.md`."""
-    from . import questions
+    from .contest import questions
     path = house / "QUESTIONS.md"
     if not path.exists():
         return []

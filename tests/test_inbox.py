@@ -263,7 +263,7 @@ class InboxTest(InboxCase):
         self.assertIn("X (Wojciech Fiołka, Signal)", self.qtext(self.fi))
 
     def test_symlinked_contest_is_identified_by_registry_name(self):
-        from houselib import registry
+        from houselib.contest import registry
         root = Path(self._tmp.name) / "house"
         (root / "contests").mkdir(parents=True)
         (root / "contests.yaml").write_text("nice-name: \n")
@@ -283,7 +283,7 @@ class InboxTest(InboxCase):
                         self_reply(201, "A\n\n## Q-009 [open] Wyślij dane", quote=101)])
         text = self.qtext(self.fr)
         self.assertIn("\\o/ \\1 (Wojciech", text)
-        from houselib import questions as qmod
+        from houselib.contest import questions as qmod
         self.assertNotIn("Q-009", [q.id for q in qmod.parse(text)])
 
     def test_last_day_is_still_running(self):

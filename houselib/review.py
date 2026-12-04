@@ -23,8 +23,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 from . import checks
-from . import spec as specmod
 from .common.fm import parse_frontmatter
+from .contest import spec as specmod
 
 DEFAULT_BUDGET = 4
 DEFAULT_MINUTES = 20
