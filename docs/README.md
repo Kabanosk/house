@@ -17,7 +17,7 @@ Główny opis repo: [`../README.md`](../README.md).
 | [`modules/signal-agent.md`](modules/signal-agent.md) | `@claude` z Signala, sandbox i Docker |
 | [`modules/vendor-skills.md`](modules/vendor-skills.md) | skille zewnętrzne |
 | [`modules/maintenance.md`](modules/maintenance.md) | aktualizacja, rozwiązywanie problemów, zasady, testy |
-| [`modules/architecture.md`](modules/architecture.md) | układ repo i moduły `houselib/`, planowany refactor |
+| [`modules/architecture.md`](modules/architecture.md) | układ repo, pakiety `houselib/` i warstwy zależności |
 
 ## Projekt i historia
 

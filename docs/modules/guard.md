@@ -23,7 +23,7 @@ diff gałęzi niezależnie od tego, jak plik został zmieniony.
 
 ## Hooki git
 
-Logika w `houselib/githook.py`, wejście `bin/house-githook`. `house adapt` wpisuje do `.git/hooks/` repo konkursu
+Logika w `houselib/guard/githook.py`, wejście `bin/house-githook`. `house adapt` wpisuje do `.git/hooks/` repo konkursu
 dwa małe skrypty (`pre-commit`, `pre-push`). Git uruchamia je przy każdym commicie i pushu, więc reguły działają dla
 Claude Code, Codexa i zwykłej powłoki, bez zgadywania, co robi komenda.
 

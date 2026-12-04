@@ -20,9 +20,10 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import exp, guard
-from . import spec as specmod
-from .fm import parse_frontmatter
+from . import guard
+from .common.fm import parse_frontmatter
+from .contest import spec as specmod
+from .workflow import exp
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 
@@ -88,7 +89,7 @@ def post_tool(event: dict) -> str:
     touched = (Path(path).name == "QUESTIONS.md") if path else "QUESTIONS.md" in str(args.get("command", ""))
     if not touched:
         return ""
-    from . import notify
+    from .bridge import notify
     sent = notify.ask_new(contest)
     return f"house: sent {', '.join(sent)} to Signal" if sent else ""
 
@@ -120,13 +121,14 @@ def signal_summary(reader: str, now: datetime | None = None) -> list[str]:
     Line 1: how many are new per chat and the command to read them (or "brak nowych"), with the last receive
     time. Then at most the 3 newest, one line each.
     """
-    from . import signalread, signalstore
+    from .signal import read as signalread
+    from .signal import store as signalstore
     now = now or datetime.now().astimezone()
     last = signalread.fmt_time(signalread.parse_iso(signalstore.read_state().get("last_pull_ok")), now)
     msgs, _ = signalread.unread(reader, peek=True, now=now)
     if not msgs:
         return [f"signal: brak nowych · ostatni odbiór {last}"]
-    from . import signalchats
+    from .signal import chats as signalchats
     aliases = {c.id: c.alias for c in signalchats.allowed(None).values()}
 
     def alias_of(m) -> str:
@@ -151,14 +153,15 @@ def signal_summary(reader: str, now: datetime | None = None) -> list[str]:
 def _signal_lines(contest: Path | None, cwd: Path) -> list[str]:
     """Receive, apply answers (and deadlines in a contest), then summarise unread messages; fail open."""
     try:
-        from . import inbox
-        from .signal import from_config
-        from .signalread import reader_name
+        from .bridge import inbox
+        from .bridge.reader import reader_name
+        from .contest import registry
+        from .signal.client import from_config
         sig = from_config()
         if sig is None:
             return []
         sig.timeout = 10  # a session start must stay quick even if signal-cli waits on its lock
-        everyone = inbox.all_running()
+        everyone = registry.all_running()
         if contest is not None and contest.resolve() not in {c.resolve() for c in everyone}:
             everyone.append(contest)
         log = inbox.process(everyone, sig, scope=[contest] if contest is not None else [], timeout=1,

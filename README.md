@@ -51,7 +51,7 @@ napisz „jak tam”. Pełna lista komend i kroków: [Konkurs krok po kroku](doc
 | Agent z Signala | `@claude`, sandbox, Docker | [`signal-agent.md`](docs/modules/signal-agent.md) |
 | Skille zewnętrzne | `vendor/skills/`, licencje | [`vendor-skills.md`](docs/modules/vendor-skills.md) |
 | Utrzymanie | `house adapt`, rozwiązywanie problemów, zasady, testy | [`maintenance.md`](docs/modules/maintenance.md) |
-| Architektura | układ repo, moduły `houselib/`, planowany refactor | [`architecture.md`](docs/modules/architecture.md) |
+| Architektura | układ repo, pakiety `houselib/` i warstwy zależności | [`architecture.md`](docs/modules/architecture.md) |
 
 ## Jak to jest zbudowane
 
@@ -59,13 +59,13 @@ napisz „jak tam”. Pełna lista komend i kroków: [Konkurs krok po kroku](doc
 core/            neutralny rdzeń (Markdown/YAML): agenci, playbooki, zasady, szablon .house/
 adapters/        nakładki: claude-code (skille), codex (AGENTS.md)
 bin/house        CLI
-houselib/        kod CLI i logiki
+houselib/        kod CLI i logiki (pakiety: common, contest, signal, guard, bridge, workflow, agent, toolchain, cli)
 vendor/skills/   skille zewnętrzne
 contests/        repozytoria konkursów (każde osobne, poza gitem systemu)
 contests.yaml    spis konkursów → `bin/house sync` odtwarza je na nowej maszynie
 ```
 
-Szczegóły i plan podziału `houselib/` na pakiety: [`architecture.md`](docs/modules/architecture.md).
+Pakiety `houselib/` i warstwy zależności: [`architecture.md`](docs/modules/architecture.md).
 
 ## Zasady
 
@@ -76,7 +76,7 @@ Szczegóły i plan podziału `houselib/` na pakiety: [`architecture.md`](docs/mo
 ## Testy
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -t . -v
 ```
 
 ## Projekt i historia
