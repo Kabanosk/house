@@ -24,13 +24,18 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from ..checks import _next_decision_id
 from ..common.fm import parse_frontmatter, set_fields
 
 HEADER_RE = re.compile(r"^##\s+(Q-\d+)\s+\[([^\]]*)\]\s*(.*?)\s*$", re.MULTILINE)
 FIELD_RE = re.compile(r"^-\s+\*\*\s*([^*:]+?)\s*:?\s*\*\*\s*:?\s*(.*?)\s*$", re.MULTILINE)
 DEFAULTING_LEVEL = "krytyczny"
 EMPTY = {"", "—", "-", "–"}
+
+
+def _next_decision_id(text: str) -> str:
+    """Return the next free decision id (`D-###`) found in the text of DECISIONS.md."""
+    nums = [int(n) for n in re.findall(r"^## D-(\d+)", text, re.MULTILINE)]
+    return f"D-{max(nums, default=0) + 1:03d}"
 
 
 @dataclass

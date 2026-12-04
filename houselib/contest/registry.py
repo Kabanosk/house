@@ -4,10 +4,13 @@ Used by: `house new`, `house adopt` (register a contest), `house sync` (clone mi
 `house inbox`/`deadlines`/`doctor` (list contests). The file lives in the house repo root and is read with the
 `fm` YAML subset.
 """
+import re
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from .. import HOUSE_ROOT
 from ..common.fm import parse_mapping
+from . import spec as specmod
 
 DEFAULT_ROOT = HOUSE_ROOT
 
@@ -95,3 +98,43 @@ def sync(root: Path) -> list[str]:
         set_identity(target, user, email)
         cloned.append(name)
     return cloned
+
+
+def _end_of(value) -> datetime | None:
+    """Convert a spec timeline.end value to a local naive datetime (bare date = end of day); None if unusable."""
+    if value is None or str(value).strip() in ("", "null"):
+        return None
+    text = str(value).strip()
+    try:
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is not None:
+        dt = dt.astimezone().replace(tzinfo=None)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        dt += timedelta(days=1)
+    return dt
+
+
+def running(contests: list[Path], now: datetime | None = None) -> list[Path]:
+    """Filter contests down to those still running.
+
+    Args:
+        contests: Contest repository paths; each is read through its `.house` spec.
+        now: Reference time (local, naive). Defaults to the current time.
+
+    Returns:
+        The contests whose spec `timeline.end` is empty, unparsable or not yet passed, in input order.
+    """
+    now = now or datetime.now()
+    out = []
+    for c in contests:
+        end = _end_of(specmod.get(specmod.load_spec(c / ".house"), "timeline.end"))
+        if end is None or end > now:
+            out.append(c)
+    return out
+
+
+def all_running() -> list[Path]:
+    """Return every running contest from the registry (`contests()`)."""
+    return running(contests())

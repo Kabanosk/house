@@ -152,13 +152,14 @@ def _signal_lines(contest: Path | None, cwd: Path) -> list[str]:
     """Receive, apply answers (and deadlines in a contest), then summarise unread messages; fail open."""
     try:
         from . import inbox
+        from .contest import registry
         from .signal import from_config
         from .signalread import reader_name
         sig = from_config()
         if sig is None:
             return []
         sig.timeout = 10  # a session start must stay quick even if signal-cli waits on its lock
-        everyone = inbox.all_running()
+        everyone = registry.all_running()
         if contest is not None and contest.resolve() not in {c.resolve() for c in everyone}:
             everyone.append(contest)
         log = inbox.process(everyone, sig, scope=[contest] if contest is not None else [], timeout=1,

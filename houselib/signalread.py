@@ -451,10 +451,11 @@ def nowe(n: int) -> str:
 def reader_name(cwd: Path) -> str:
     """Whose cursor a session uses: the contest name in a contest repo (or its worktrees), else the name of the git
     main checkout (so every worktree of `house` reads as "house"), else the directory name."""
-    from . import guard, notify
+    from . import guard
+    from .contest import identity
     contest = guard.contest_root(Path(cwd))
     if contest is not None:
-        return notify.contest_name(contest)
+        return identity.contest_name(contest)
     try:
         r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=cwd,
                            capture_output=True, text=True, check=False, timeout=5)

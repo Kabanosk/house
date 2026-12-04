@@ -30,6 +30,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .common.fm import parse_frontmatter
+from .contest.questions import _next_decision_id
 
 DEFAULT_TIMEOUT = 600
 INIT_TIMEOUT = 300
@@ -254,12 +255,6 @@ def _git_commit(house: Path, paths: list[Path], message: str) -> None:
     rels = [str(p.relative_to(repo)) for p in paths]
     subprocess.run(["git", "add", "--", *rels], cwd=repo, capture_output=True, check=False)
     subprocess.run(["git", "commit", "-q", "-m", message, "--", *rels], cwd=repo, capture_output=True, check=False)
-
-
-def _next_decision_id(text: str) -> str:
-    """Return the next free decision id (`D-###`) found in the text of DECISIONS.md."""
-    nums = [int(n) for n in re.findall(r"^## D-(\d+)", text, re.MULTILINE)]
-    return f"D-{max(nums, default=0) + 1:03d}"
 
 
 def refreeze(house: Path, task_id: str, reason: str) -> str:

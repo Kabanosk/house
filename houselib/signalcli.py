@@ -159,6 +159,7 @@ def cmd_send(args) -> int:
     ts / refused file / nothing to send.
     """
     from . import guard, notify, signalhost
+    from .contest import identity
     sig = _client()
     try:
         chat = signalchats.resolve(args.chat, sig)
@@ -190,7 +191,7 @@ def cmd_send(args) -> int:
     contest = guard.contest_root(Path.cwd())
     prefix = notify.house_prefix(contest)
     body = f"{prefix} {signalhost.strip_prefix(text)}".strip()  # a typed prefix never names another host
-    meta = {"origin": "cli", "contest": notify.contest_name(contest) if contest else None}
+    meta = {"origin": "cli", "contest": identity.contest_name(contest) if contest else None}
     group = None if chat.id == signalchats.SELF else chat.id
     ts = sig.send(body, group_id=group, attachments=[str(p) for p in files], quote=quote, meta=meta)
     if ts is None:

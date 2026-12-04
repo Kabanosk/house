@@ -24,13 +24,12 @@ it; they find answers in QUESTIONS.md / DECISIONS.md. Rules:
 import fcntl
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 from . import notify
 from .common.paths import data_dir
-from .contest import questions, registry
-from .contest import spec as specmod
+from .contest import identity, questions, registry
 
 # Typed answers need the colon (`Q-007: B`, `fr Q7: B`): ordinary group chat ("q1 wyniki ok") is not an answer.
 ANSWER_RE = re.compile(r"^\s*(?:(?P<alias>[A-Za-z0-9][A-Za-z0-9-]*)\s+)?Q-?0*(?P<num>\d{1,4})\s*:\s*"
@@ -74,46 +73,6 @@ class Message:
     reaction: str | None = None
 
 
-def _end_of(value) -> datetime | None:
-    """Convert a spec timeline.end value to a local naive datetime (bare date = end of day); None if unusable."""
-    if value is None or str(value).strip() in ("", "null"):
-        return None
-    text = str(value).strip()
-    try:
-        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    if dt.tzinfo is not None:
-        dt = dt.astimezone().replace(tzinfo=None)
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
-        dt += timedelta(days=1)
-    return dt
-
-
-def running(contests: list[Path], now: datetime | None = None) -> list[Path]:
-    """Filter contests down to those still running.
-
-    Args:
-        contests: Contest repository paths; each is read through its `.house` spec.
-        now: Reference time (local, naive). Defaults to the current time.
-
-    Returns:
-        The contests whose spec `timeline.end` is empty, unparsable or not yet passed, in input order.
-    """
-    now = now or datetime.now()
-    out = []
-    for c in contests:
-        end = _end_of(specmod.get(specmod.load_spec(c / ".house"), "timeline.end"))
-        if end is None or end > now:
-            out.append(c)
-    return out
-
-
-def all_running() -> list[Path]:
-    """Return every running contest from the registry (`registry.contests()`)."""
-    return running(registry.contests())
-
-
 def _open(c: Path, qid: str) -> bool:
     """Tell whether contest `c` has question `qid` with status open."""
     path = c / ".house/QUESTIONS.md"
@@ -139,7 +98,7 @@ def route(m: Message, contests: list[Path], by_group: dict[str, list[Path]], sen
         the (Polish) reply to send when the question is open in several contests; None when the message is not
         an answer or no contest has that question open.
     """
-    by_name = {notify.contest_name(c): c for c in contests}
+    by_name = {identity.contest_name(c): c for c in contests}
     if m.quote_ts is not None:
         rec = sent.get(m.quote_ts)
         if rec and rec.get("question") and rec.get("contest") in by_name:
@@ -151,12 +110,12 @@ def route(m: Message, contests: list[Path], by_group: dict[str, list[Path]], sen
     qid = f"Q-{int(match['num']):03d}"
     pool = contests if m.chat == "self" else by_group.get(m.chat, [])
     if match["alias"] and match["alias"].lower() != "q":
-        pool = [c for c in pool if notify.alias(c).lower() == match["alias"].lower()]
+        pool = [c for c in pool if identity.alias(c).lower() == match["alias"].lower()]
     candidates = [c for c in pool if _open(c, qid)]
     if len(candidates) == 1:
         return candidates[0], qid, match["answer"].strip()
     if len(candidates) > 1:
-        options = " albo ".join(f"„{notify.alias(c)} {qid}: …”" for c in candidates)
+        options = " albo ".join(f"„{identity.alias(c)} {qid}: …”" for c in candidates)
         return f"{qid} jest otwarte w kilku konkursach; napisz {options} albo odpowiedz cytatem."
     return None
 
@@ -180,7 +139,7 @@ def _reply(sig, contest: Path | None, chat: str, text: str) -> None:
     """Send `text` back into `chat` ("self" or a group id), prefixed for the contest or `🤖 [house@<host>]` if None."""
     prefix = notify.house_prefix(contest)
     sig.send(f"{prefix} {text}", group_id=None if chat == "self" else chat,
-             meta={"origin": "inbox-reply", "contest": notify.contest_name(contest) if contest else None})
+             meta={"origin": "inbox-reply", "contest": identity.contest_name(contest) if contest else None})
 
 
 def _handle(m: Message, sig, contests, scope, by_group, sent) -> tuple[bool, str | None, str | None]:
@@ -212,14 +171,14 @@ def _handle(m: Message, sig, contests, scope, by_group, sent) -> tuple[bool, str
         text, why = _reaction_text(contest, qid, m.reaction)
         if why:
             _reply(sig, contest, m.chat, f"{qid}: {why}")
-            return True, f"{notify.contest_name(contest)} {qid}: reakcja {m.reaction} bez odpowiedzi ({why})", None
+            return True, f"{identity.contest_name(contest)} {qid}: reakcja {m.reaction} bez odpowiedzi ({why})", None
         if text is None:
             return True, None, None
     did = questions.answer(contest / ".house", qid, text, m.sender, "Signal")
     if did:
         _reply(sig, contest, m.chat, f"✓ {qid}: {questions.clean_answer(text)} ({m.sender})")
-        return True, f"{notify.contest_name(contest)} {qid} answered by {m.sender} → {did}", \
-            f"{notify.contest_name(contest)} {qid}"
+        return True, f"{identity.contest_name(contest)} {qid} answered by {m.sender} → {did}", \
+            f"{identity.contest_name(contest)} {qid}"
     path = contest / ".house/QUESTIONS.md"
     q = next((q for q in questions.parse(path.read_text()) if q.id == qid), None) if path.exists() else None
     if q is not None:
@@ -294,7 +253,7 @@ def process(contests: list[Path], sig, scope: list[Path] | None = None, *, timeo
         Empty when there is nothing to report or `sig` is None; `[SKIPPED_LOCKED]` if another run holds the lock.
     """
     from . import signalchats, signalstore
-    contests = running(contests)
+    contests = registry.running(contests)
     if sig is None:
         return []
     scope_set = {Path(c).resolve() for c in (scope if scope is not None else contests)}

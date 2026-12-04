@@ -176,7 +176,7 @@ def allowed(sig=None, contests: list[Path] | None = None) -> dict[str, Chat]:
         sig: A `Signal` client used to resolve group names it has not cached yet. None resolves only from the
             `groups.json` cache and never runs signal-cli.
         contests: Contest paths to consider; ended ones are skipped. Defaults to None, meaning every registered
-            running contest (`inbox.all_running()`).
+            running contest (`registry.all_running()`).
 
     Returns:
         Chat id → `Chat`. Always contains "self".
@@ -192,9 +192,9 @@ def allowed(sig=None, contests: list[Path] | None = None) -> dict[str, Chat]:
 
 def _allowed_contests(sig, contests: list[Path] | None) -> dict[str, Chat]:
     """Note to Self plus the groups of running contests (see `allowed`)."""
-    from . import inbox
+    from .contest import identity, registry
     from .contest import spec as specmod
-    running = inbox.all_running() if contests is None else inbox.running(contests)
+    running = registry.all_running() if contests is None else registry.running(contests)
     out = {SELF: Chat(SELF, SELF, "Notatka do siebie", "zawsze")}
     for c in running:
         name = (specmod.get(specmod.load_spec(c / ".house"), "notify") or {}).get("signal_group")
@@ -204,7 +204,7 @@ def _allowed_contests(sig, contests: list[Path] | None) -> dict[str, Chat]:
         if gid in out:
             out[gid].contests = (*out[gid].contests, c)
         else:
-            out[gid] = Chat(gid, notify.alias(c), str(name), f"konkurs {notify.contest_name(c)}", (c,))
+            out[gid] = Chat(gid, identity.alias(c), str(name), f"konkurs {identity.contest_name(c)}", (c,))
     return out
 
 

@@ -102,10 +102,10 @@ def alias_collisions(contests: list[Path]) -> dict[str, list[str]]:
     Returns:
         Alias to sorted contest names, only for aliases used more than once.
     """
-    from . import inbox, notify
+    from .contest import identity, registry
     seen: dict[str, list[str]] = {}
-    for c in inbox.running(contests):
-        seen.setdefault(notify.alias(c), []).append(c.name)
+    for c in registry.running(contests):
+        seen.setdefault(identity.alias(c), []).append(c.name)
     return {a: sorted(names) for a, names in seen.items() if len(names) > 1}
 
 

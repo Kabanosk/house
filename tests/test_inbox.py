@@ -7,8 +7,9 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from houselib import inbox, notify, signalstore
+from houselib import inbox, signalstore
 from houselib.common.paths import data_dir
+from houselib.contest import identity, registry
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
 OWN = "+48111"
@@ -97,7 +98,7 @@ class InboxCase(unittest.TestCase):
 
     def sent_question(self, c: Path, qid: str, ts: int, chat="self"):
         signalstore.record_out(OWN, chat, f"🤖 [x] {qid} pytanie", ts,
-                               meta={"origin": "ask", "contest": notify.contest_name(c), "question": qid})
+                               meta={"origin": "ask", "contest": identity.contest_name(c), "question": qid})
 
     def run_inbox(self, incoming, contests=None):
         sig = FakeSignal(incoming, self.groups)
@@ -229,7 +230,7 @@ class InboxTest(InboxCase):
 
     def test_ended_contest_skipped(self):
         old = self.contest(Path(self._tmp.name) / "old", "fr", "Team", end="2020-01-01")
-        self.assertEqual(inbox.running([self.fr, old], now=datetime(2026, 11, 13)), [self.fr])
+        self.assertEqual(registry.running([self.fr, old], now=datetime(2026, 11, 13)), [self.fr])
 
     def test_messages_handled_once(self):
         self.sent_question(self.fr, "Q-001", 100)
@@ -270,8 +271,8 @@ class InboxTest(InboxCase):
         (root / "contests/nice-name").symlink_to(self.fr)
         with mock.patch.object(registry, "DEFAULT_ROOT", root):
             link = root / "contests/nice-name"
-            self.assertEqual(notify.contest_name(link), "nice-name")
-            self.assertEqual(notify.contest_name(self.fr), "nice-name")
+            self.assertEqual(identity.contest_name(link), "nice-name")
+            self.assertEqual(identity.contest_name(self.fr), "nice-name")
             self.sent_question(link, "Q-001", 100)
             inbox.process([self.fr.resolve()], FakeSignal([self_reply(200, "B", quote=100)], self.groups))
         self.assertIn("B (Wojciech Fiołka, Signal)", self.qtext(self.fr))
@@ -288,8 +289,8 @@ class InboxTest(InboxCase):
 
     def test_last_day_is_still_running(self):
         c = self.contest(Path(self._tmp.name) / "endday", "ed", "Team", end="2026-11-20")
-        self.assertEqual(inbox.running([c], now=datetime(2026, 11, 20, 15, 0)), [c])
-        self.assertEqual(inbox.running([c], now=datetime(2026, 11, 21, 0, 1)), [])
+        self.assertEqual(registry.running([c], now=datetime(2026, 11, 20, 15, 0)), [c])
+        self.assertEqual(registry.running([c], now=datetime(2026, 11, 21, 0, 1)), [])
 
     def test_concurrent_run_is_skipped(self):
         import fcntl

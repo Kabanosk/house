@@ -415,7 +415,7 @@ def cmd_deadlines(args) -> int:
     """
     from .signal import from_config
     sig = from_config()
-    contests = [contest_dir(args.name)] if args.name else inbox.running(_all_contests())
+    contests = [contest_dir(args.name)] if args.name else registry.running(_all_contests())
     lines = [line for c in contests for line in inbox.deadlines(c, sig)]
     for line in lines or ["nothing due"]:
         print(line)

@@ -68,7 +68,7 @@ class AllowedTest(ChatsCase):
     def test_alias_of(self):
         fr = self.contest("fr-2026", "fr", "Team")
         self.cache(Team="gT")
-        with mock.patch("houselib.inbox.all_running", return_value=[fr]):
+        with mock.patch("houselib.contest.registry.all_running", return_value=[fr]):
             self.assertEqual(signalchats.alias_of("gT"), "fr")
             self.assertEqual(signalchats.alias_of("self"), "self")
             self.assertIsNone(signalchats.alias_of("gX"))
@@ -117,7 +117,7 @@ class TomlTest(ChatsCase):
         chats = signalchats.allowed(None, [fr])
         self.assertNotIn("gOTHER", chats)
         self.assertEqual(chats["gFR"].alias, "fr")
-        with mock.patch("houselib.inbox.all_running", return_value=[fr]):
+        with mock.patch("houselib.contest.registry.all_running", return_value=[fr]):
             self.assertEqual(signalchats.resolve("team").id, "gFR")
             self.assertTrue(any("fr" in p for p in signalchats.collisions()))
 

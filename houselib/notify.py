@@ -23,39 +23,9 @@ from pathlib import Path
 
 from . import signalhost
 from .common.paths import data_dir
-from .contest import questions, registry
-from .contest import spec as specmod
+from .contest import questions
+from .contest.identity import _notify_spec, alias, contest_name
 from .signal import from_config
-
-
-def _notify_spec(contest: Path) -> dict:
-    """Return the `notify` mapping of the contest's .house spec, or {} if absent or not a mapping."""
-    value = specmod.get(specmod.load_spec(contest / ".house"), "notify")
-    return value if isinstance(value, dict) else {}
-
-
-def contest_name(contest: Path) -> str:
-    """Return the contest's registry name (also for resolved paths of adopted repos), else its folder name.
-
-    Args:
-        contest: Path to the contest repository (the directory that holds `.house`).
-
-    Returns:
-        Registry name, stored as `meta.contest` of sent messages and used to route quote-replies.
-    """
-    return registry.name_for(contest)
-
-
-def alias(contest: Path) -> str:
-    """Return the short name shown in messages and typed answers (`<alias> Q-007: B`).
-
-    Args:
-        contest: Path to the contest repository.
-
-    Returns:
-        Spec value `notify.alias` if set, else the contest's registry name.
-    """
-    return str(_notify_spec(contest).get("alias") or contest_name(contest))
 
 
 def prefix(contest: Path) -> str:

@@ -30,8 +30,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 # --- phase tables (edit per phase) -------------------------------------------------------------------------------
-MOVES: dict[str, str] = {m: f"contest.{m}" for m in ("spec", "registry", "questions", "manifest")}
-FUNCS: dict[tuple[str, str], str] = {}
+MOVES: dict[str, str] = {}
+FUNCS: dict[tuple[str, str], str] = {
+    **{("inbox", f): "contest.registry" for f in ("running", "all_running", "_end_of")},
+    ("checks", "_next_decision_id"): "contest.questions",
+    **{("notify", f): "contest.identity" for f in ("contest_name", "alias", "_notify_spec")},
+}
 # ------------------------------------------------------------------------------------------------------------------
 
 DEFAULT_PATHS = ("houselib", "bin", "tests")

@@ -366,10 +366,11 @@ def _signal_round(contest: Path) -> None:
     """Process Signal answers and question deadlines for this contest; any error is swallowed."""
     try:
         from . import inbox
+        from .contest import registry
         from .signal import from_config
         s = from_config()
         if s is not None:
-            everyone = inbox.all_running() or [contest]
+            everyone = registry.all_running() or [contest]
             if contest.resolve() not in {c.resolve() for c in everyone}:
                 everyone.append(contest)
             inbox.process(everyone, s, scope=[contest])

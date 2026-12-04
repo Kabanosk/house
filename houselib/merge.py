@@ -26,6 +26,7 @@ from pathlib import Path
 
 from . import checks, guard, review
 from .common.fm import parse_frontmatter, set_fields
+from .contest import questions
 
 FINISHED = ("merged", "done")
 
@@ -157,7 +158,7 @@ def _review_gate(contest: Path, task_id: str, branch: str, accept_review: str | 
     if blockers:
         decisions = contest / ".house/DECISIONS.md"
         text = decisions.read_text() if decisions.exists() else "# Dziennik decyzji\n"
-        did = checks._next_decision_id(text)
+        did = questions._next_decision_id(text)
         decisions.write_text(text.rstrip("\n") + f"\n\n## {did} Akceptacja recenzji {task_id} mimo BLOCKER\n\n"
                              f"- **Decyzja:** scalić {task_id} mimo {blockers} uwag BLOCKER/MAJOR w recenzji\n"
                              f"- **Dlaczego:** {accept_review}\n- **Kto:** coordinator\n"

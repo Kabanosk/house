@@ -172,24 +172,25 @@ def route(req: Request, chats: dict, out_events: dict[int, dict]) -> Route:
         chats: Allowed chats (`signalchats.allowed`), giving each group's contests.
         out_events: House's sent messages by Signal timestamp (their `meta.contest` names the contest).
     """
-    from . import HOUSE_ROOT, notify
+    from . import HOUSE_ROOT
+    from .contest import identity
     chat = chats.get(req.chat)
     contests = list(chat.contests) if chat is not None else []
     if not contests:
         return Route(HOUSE_ROOT, None, req.full_text)
-    by_name = {notify.contest_name(c): c for c in contests}
+    by_name = {identity.contest_name(c): c for c in contests}
     quoted = ((out_events.get(req.quote_ts) or {}).get("meta") or {}).get("contest") if req.quote_ts else None
     if quoted in by_name:
         return Route(by_name[quoted], by_name[quoted], req.full_text)
     if req.alias_hint:
-        named = [c for c in contests if notify.alias(c).lower() == req.alias_hint]
+        named = [c for c in contests if identity.alias(c).lower() == req.alias_hint]
         if named:
             return Route(named[0], named[0], req.text)
     if len(contests) == 1:
         return Route(contests[0], contests[0], req.full_text)
     short = " ".join(req.full_text.split())[:60]
     return Route(None, None, req.full_text,
-                 [(c, f"odpowiedz cytatem na tę wiadomość, jeśli zlecenie „{short}” jest do {notify.alias(c)}")
+                 [(c, f"odpowiedz cytatem na tę wiadomość, jeśli zlecenie „{short}” jest do {identity.alias(c)}")
                   for c in contests])
 
 
@@ -745,8 +746,8 @@ def _say(sig, job_or_chat, text: str, *, contest: str | None = None, quote=None,
 def _contest_name(contest: str | None) -> str | None:
     if not contest:
         return None
-    from . import notify
-    return notify.contest_name(Path(contest))
+    from .contest import identity
+    return identity.contest_name(Path(contest))
 
 
 def _snippet(text: str, width: int = 40) -> str:
@@ -918,10 +919,10 @@ def _accept(req: Request, sig, store: "JobStore", chats: dict, out_events: dict,
         req.quote_ts = forced_quote
     where = route(req, chats, out_events)
     if where.repo is None:
-        from . import notify
+        from .contest import identity
         for contest, text in where.asks:
             _say(sig, req.chat, text, contest=str(contest), quote=(req.ts, req.author),
-                 meta={"origin": "agent-ask", "contest": notify.contest_name(contest), "request": req.key})
+                 meta={"origin": "agent-ask", "contest": identity.contest_name(contest), "request": req.key})
         return
     req.text = where.text
     status, why = admit(req, store, now)
