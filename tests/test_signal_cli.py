@@ -637,7 +637,7 @@ class MaintenanceCliReviewTest(MaintenanceCliTest):
 
 class AgentOnTest(CliCase):
     def test_on_resets_cursor_and_snapshots_members(self):
-        from houselib import signalagent
+        from houselib.agent import jobs as signalagent
         from houselib.signal import chats as signalchats
         signalchats.save_config({"techarena": {"id": "gT", "name": "t", "added": "x"}})
         store = signalagent.JobStore()
@@ -671,7 +671,7 @@ class AgentOnTest(CliCase):
 
 class AgentDockerCliTest(CliCase):
     def test_token_needs_tty_and_is_not_echoed(self):
-        from houselib import agentdocker
+        from houselib.agent import docker as agentdocker
         with mock.patch("houselib.signalcli._tty", return_value=False):
             self.assertEqual(self.run_cli("agent", "token")[0], 2)
         with mock.patch("houselib.signalcli._tty", return_value=True), \
@@ -683,10 +683,10 @@ class AgentDockerCliTest(CliCase):
 
     def test_image_builds_and_starts_proxy(self):
         import subprocess
-        with mock.patch("houselib.agentdocker.build_image",
+        with mock.patch("houselib.agent.docker.build_image",
                         return_value=subprocess.CompletedProcess([], 0, "", "")) as build, \
-                mock.patch("houselib.agentdocker.ensure_networks") as nets, \
-                mock.patch("houselib.agentdocker.ensure_proxy") as proxy:
+                mock.patch("houselib.agent.docker.ensure_networks") as nets, \
+                mock.patch("houselib.agent.docker.ensure_proxy") as proxy:
             code, _, _ = self.run_cli("agent", "image")
         self.assertEqual(code, 0)
         build.assert_called_once()
@@ -695,7 +695,7 @@ class AgentDockerCliTest(CliCase):
 
     def test_image_build_failure_exit_1(self):
         import subprocess
-        with mock.patch("houselib.agentdocker.build_image",
+        with mock.patch("houselib.agent.docker.build_image",
                         return_value=subprocess.CompletedProcess([], 1, "", "no space")):
             code, _, err = self.run_cli("agent", "image")
         self.assertEqual(code, 1)

@@ -318,7 +318,7 @@ def cmd_allow(args) -> int:
     config[alias] = {"id": group["id"], "name": name,
                      "added": datetime.now().astimezone().isoformat(timespec="seconds")}
     signalchats.save_config(config)
-    from . import signalagent
+    from .agent import jobs as signalagent
     members = sig.group_members(group["id"]) if hasattr(sig, "group_members") else []
     if members:
         signalagent.JobStore().set_members(group["id"], members)
@@ -505,7 +505,8 @@ def cmd_agent(args) -> int:
     `off` works for anyone; `image` builds the job container image and starts the proxy (S7.1).
     Exit 0, 1 Signal not configured (tick, members), 2 no terminal / unknown job or chat.
     """
-    from . import setup, signalagent
+    from . import setup
+    from .agent import jobs as signalagent
     store = signalagent.JobStore()
     action = args.action
     if action == "tick":
@@ -514,7 +515,7 @@ def cmd_agent(args) -> int:
         return 0
     if action == "status":
         state = store.state()
-        from . import agentdocker
+        from .agent import docker as agentdocker
         print(f"S7: {'włączony' if store.enabled() else 'wyłączony'} · środowisko: {agentdocker.runtime()} · "
               f"porażki z rzędu: {state.get('failures', 0)} · "
               f"dziś: {float((state.get('spent') or {}).get(f'{datetime.now():%Y-%m-%d}') or 0):.2f} USD")
@@ -570,7 +571,7 @@ def cmd_agent(args) -> int:
                           "`house signal agent token` i wklej go przy pytaniu; ten token unieważnij i wygeneruj nowy")
         import getpass
 
-        from . import agentdocker
+        from .agent import docker as agentdocker
         token = getpass.getpass("Token z `claude setup-token` (subskrypcja; nie zostanie wyświetlony): ").strip()
         if not token:
             print("nic nie zmieniono")
@@ -579,7 +580,7 @@ def cmd_agent(args) -> int:
         print(f"✓ token zapisany ({agentdocker.token_path()}, 0600); kontenery zleceń z niego korzystają")
         return 0
     if action == "image":
-        from . import agentdocker
+        from .agent import docker as agentdocker
         r = agentdocker.build_image()
         if r.returncode != 0:
             print(f"error: budowanie obrazu nie wyszło: {(r.stderr or '').strip()[-400:]}", file=sys.stderr)

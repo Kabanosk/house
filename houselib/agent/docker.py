@@ -3,7 +3,7 @@
 The container sees only the job's worktree (read-write), the repo's `.git` (read-only), the house code (read-only,
 for the job hook) and the job's prompt and settings. It runs as the owner's uid without capabilities, with a
 read-only root, and its only network is `house-agent-int` (internal: no route out); the proxy container
-`house-agent-proxy` (`houselib.agentproxy`) is the single way out, to an allowlist of hosts. Claude authenticates
+`house-agent-proxy` (`houselib.agent.proxy`) is the single way out, to an allowlist of hosts. Claude authenticates
 with a subscription token from `claude setup-token`, stored in `~/.config/house/agent-token` (0600) and passed per
 job through an `--env-file` in the house-owned job dir — never in argv, never in the worktree.
 """
@@ -13,7 +13,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from . import HOUSE_ROOT
+from .. import HOUSE_ROOT
 
 CLAUDE_VERSION = "2.1.325"
 IMAGE = "house-agent"
@@ -85,12 +85,12 @@ def ensure_proxy(run=subprocess.run) -> None:
     run(["docker", "run", "-d", "--name", PROXY, "--restart", "unless-stopped", "--read-only", "--cap-drop", "ALL",
          "--security-opt", "no-new-privileges", "--user", f"{os.getuid()}:{os.getgid()}", "--memory", "256m",
          "-v", f"{HOUSE_ROOT}:/house:ro", "-w", "/house", image_name(),
-         "python3", "-m", "houselib.agentproxy", str(PROXY_PORT)], capture_output=True, text=True, check=False)
+         "python3", "-m", "houselib.agent.proxy", str(PROXY_PORT)], capture_output=True, text=True, check=False)
     run(["docker", "network", "connect", INTERNAL_NET, PROXY], capture_output=True, text=True, check=False)
 
 
 def token_path() -> Path:
-    from .signal import chats as signalchats
+    from ..signal import chats as signalchats
     return signalchats.config_path().parent / "agent-token"
 
 

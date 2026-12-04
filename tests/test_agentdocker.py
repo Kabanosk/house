@@ -1,4 +1,4 @@
-"""`houselib.agentdocker`: Signal jobs in Docker (image, networks, proxy, token, job command) with a fake runner."""
+"""`houselib.agent.docker`: Signal jobs in Docker (image, networks, proxy, token, job command) with a fake runner."""
 import os
 import subprocess
 import tempfile
@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from houselib import agentdocker as dk
+from houselib.agent import docker as dk
 from tests import helpers  # noqa: F401
 
 
@@ -38,7 +38,7 @@ class DockerCase(unittest.TestCase):
                                                 "HOUSE_SIGNAL_CONFIG": str(self.tmp / "cfg/signal.toml")})
         self.env.start()
         # hermetic: the machine running the tests may have snap docker (which forces "local")
-        self.docker_which = mock.patch("houselib.agentdocker.shutil.which",
+        self.docker_which = mock.patch("houselib.agent.docker.shutil.which",
                                        lambda name, path=None: "/usr/bin/docker")
         self.docker_which.start()
 
@@ -74,7 +74,7 @@ class SetupTest(DockerCase):
         start = next(c for c in run.calls if c[:3] == ["docker", "run", "-d"])
         for flag in ("--read-only", "--cap-drop", "ALL", "no-new-privileges", "--restart", "unless-stopped"):
             self.assertIn(flag, start)
-        self.assertEqual(start[-4:], ["python3", "-m", "houselib.agentproxy", "3128"])
+        self.assertEqual(start[-4:], ["python3", "-m", "houselib.agent.proxy", "3128"])
         self.assertIn(["docker", "network", "connect", dk.INTERNAL_NET, dk.PROXY], run.calls)
         run = FakeDocker(proxy_running=True)
         dk.ensure_proxy(run)

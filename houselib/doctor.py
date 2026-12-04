@@ -193,6 +193,6 @@ def signal_status(now: datetime | None = None) -> list[str]:
     timer = signal_timer_status()
     if timer:
         lines.append(timer)
-    from . import signalagent
+    from .agent import jobs as signalagent
     lines += signalagent.doctor_lines()
     return lines

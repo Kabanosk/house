@@ -1,9 +1,9 @@
-"""`houselib.signalagent`: @claude requests from Signal (parsing, routing, jobs, launch, tick, replies)."""
+"""`houselib.agent.jobs`: @claude requests from Signal (parsing, routing, jobs, launch, tick, replies)."""
 import shutil
 import unittest
 from datetime import datetime
 
-from houselib import signalagent as agent
+from houselib.agent import jobs as agent
 from houselib.signal import parse as signalparse
 from tests import helpers  # noqa: F401  (never the real Signal account)
 from tests import signal_fixtures as fx
@@ -820,7 +820,7 @@ class AgentCliTest(TickTest):
                 mock.patch("houselib.signalcli._tty", return_value=tty), \
                 mock.patch("houselib.signalcli._ask", return_value="t"), \
                 mock.patch("houselib.signal.client.from_config", return_value=self.sig), \
-                mock.patch("houselib.signalagent.subprocess.run", self.sd):
+                mock.patch("houselib.agent.jobs.subprocess.run", self.sd):
             code = cli.main(["signal", "agent", *argv])
         return code, out.getvalue(), err.getvalue()
 
@@ -1152,11 +1152,11 @@ class DockerRuntimeTest(TickTest):
         super().setUp()
         from unittest import mock
 
-        from houselib import agentdocker
+        from houselib.agent import docker as agentdocker
         agentdocker.save_token("sk-ant-oat01-TOKEN")
-        self.dpatches = [mock.patch("houselib.agentdocker.runtime", return_value="docker"),
-                         mock.patch("houselib.agentdocker.ensure_networks"),
-                         mock.patch("houselib.agentdocker.ensure_proxy")]
+        self.dpatches = [mock.patch("houselib.agent.docker.runtime", return_value="docker"),
+                         mock.patch("houselib.agent.docker.ensure_networks"),
+                         mock.patch("houselib.agent.docker.ensure_proxy")]
         for p in self.dpatches:
             p.start()
 

@@ -22,7 +22,7 @@ class PathsTest(unittest.TestCase):
                           if "CODE_ROOT" in p.read_text()], [])
 
     def test_secrets_moved_not_copied(self):
-        from houselib import signalagent
+        from houselib.agent import jobs as signalagent
         from houselib.common import secrets
         from houselib.guard import rules
         from houselib.workflow import export

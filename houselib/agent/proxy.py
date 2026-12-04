@@ -1,6 +1,6 @@
 """CONNECT-only allowlist proxy for Signal job containers (S7.1): the only way out of `house-agent-int`.
 
-Runs in the `house-agent-proxy` container (`python3 -m houselib.agentproxy`). It tunnels TLS (`CONNECT host:443`)
+Runs in the `house-agent-proxy` container (`python3 -m houselib.agent.proxy`). It tunnels TLS (`CONNECT host:443`)
 to hosts on the allowlist and refuses everything else: other hosts and ports get 403, plain HTTP methods 405. It
 never sees plaintext (no TLS interception) and logs host names only. The allowlist comes from
 `$HOUSE_AGENT_ALLOW` (comma-separated), else DEFAULT_ALLOW.
@@ -99,7 +99,7 @@ def make_server(host: str, port: int, allow: set[str]) -> _Server:
 
 
 def main(argv: list[str]) -> int:
-    """`python3 -m houselib.agentproxy [port]`: serve on 0.0.0.0 (default 3128) until killed."""
+    """`python3 -m houselib.agent.proxy [port]`: serve on 0.0.0.0 (default 3128) until killed."""
     port = int(argv[0]) if argv[:1] and argv[0].isdigit() else 3128
     allow = {a.strip() for a in os.environ.get("HOUSE_AGENT_ALLOW", "").split(",") if a.strip()} or DEFAULT_ALLOW
     print(f"agentproxy: :{port} allow {', '.join(sorted(allow))}", file=sys.stderr, flush=True)

@@ -1,10 +1,10 @@
-"""`houselib.agentproxy`: the CONNECT-only allowlist proxy in front of Signal job containers."""
+"""`houselib.agent.proxy`: the CONNECT-only allowlist proxy in front of Signal job containers."""
 import socket
 import threading
 import unittest
 from unittest import mock
 
-from houselib import agentproxy
+from houselib.agent import proxy as agentproxy
 
 
 class AllowTest(unittest.TestCase):
