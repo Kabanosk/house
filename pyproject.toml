@@ -1,0 +1,11 @@
+# Tooling configuration only; houselib is not an installable package (stdlib only, run from the repo root).
+#
+# Tests (until the layout refactor's T11 changes the command to add `-t .`):
+#   python3 -m unittest discover -s tests -q
+# Lint:
+#   ruff check houselib bin tests
+#
+# ruff: the project had no configuration, so every setting below is the ruff default (0.17.5). The empty table
+# pins the project root here; `ruff check --show-settings houselib/fm.py` must stay identical to the dump taken
+# before this file existed (R11), apart from the "Settings path" line.
+[tool.ruff]
