@@ -319,7 +319,7 @@ class SignalReportLineTest(unittest.TestCase):
         import tempfile
         from unittest import mock
 
-        from houselib import signalstore
+        from houselib.signal import store as signalstore
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"HOUSE_DATA_DIR": d + "/data"}):
             def ev(ts, chat, dir_="in"):
                 return {"v": 1, "key": f"{chat}:a:{ts}", "kind": "message", "dir": dir_, "chat": chat, "ts": ts,

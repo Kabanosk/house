@@ -30,12 +30,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 # --- phase tables (edit per phase) -------------------------------------------------------------------------------
-MOVES: dict[str, str] = {}
-FUNCS: dict[tuple[str, str], str] = {
-    **{("inbox", f): "contest.registry" for f in ("running", "all_running", "_end_of")},
-    ("checks", "_next_decision_id"): "contest.questions",
-    **{("notify", f): "contest.identity" for f in ("contest_name", "alias", "_notify_spec")},
-}
+MOVES: dict[str, str] = {"signal": "signal.client", **{f"signal{m}": f"signal.{m}" for m in ("store", "parse", "read", "chats", "host")}}
+FUNCS: dict[tuple[str, str], str] = {}
 # ------------------------------------------------------------------------------------------------------------------
 
 DEFAULT_PATHS = ("houselib", "bin", "tests")
@@ -95,12 +91,19 @@ def _ref(parts: list[str], file_pkg: list[str] | None) -> str:
 
 
 def _render(module: str, items: list[tuple[str, str | None]]) -> str:
-    names = ", ".join(n if not a or a == n else f"{n} as {a}" for n, a in items)
-    line = f"from {module} import {names}"
-    if len(line) <= MAX_LINE:
-        return line
-    body = "".join(f"    {n if not a or a == n else f'{n} as {a}'},\n" for n, a in items)
-    return f"from {module} import (\n{body})"
+    """One statement for the plain names, one per aliased name (the way ruff's isort writes them)."""
+    plain = [(n, a) for n, a in items if not a or a == n]
+    aliased = sorted((n, a) for n, a in items if a and a != n)
+    statements = []
+    if plain:
+        names = ", ".join(n for n, _ in plain)
+        line = f"from {module} import {names}"
+        if len(line) > MAX_LINE:
+            body = "".join(f"    {n},\n" for n, _ in plain)
+            line = f"from {module} import (\n{body})"
+        statements.append(line)
+    statements += [f"from {module} import {n} as {a}" for n, a in aliased]
+    return "\n".join(statements)
 
 
 def _is_module(pkg: list[str], name: str, root: Path | None) -> bool:
@@ -252,7 +255,7 @@ def rewrite_source(src: str, rel: Path, cfg: Config, root: Path | None = None) -
         if prefix.strip():
             text = "; ".join(s.replace("\n", " ") for s in new)
         else:
-            text = ("\n" + prefix).join(new)
+            text = ("\n" + prefix).join("\n".join(new).split("\n"))
         edits.append((start, end, text))
     # text rules on everything outside import statements
     spans.sort()

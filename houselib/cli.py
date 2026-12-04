@@ -392,12 +392,12 @@ def cmd_inbox(args) -> int:
     Returns:
         0 always; prints what was applied, or "no new answers".
     """
-    from .signal import from_config
+    from .signal.client import from_config
     everyone = _all_contests()
     scope = [contest_dir(args.name)] if args.name else None
     if scope and scope[0].resolve() not in {c.resolve() for c in everyone}:
         everyone.append(scope[0])
-    from .signalread import reader_name
+    from .signal.read import reader_name
     for line in inbox.process(everyone, from_config(), scope=scope, reader=reader_name(Path.cwd())) or \
             ["no new answers"]:
         print(line)
@@ -413,7 +413,7 @@ def cmd_deadlines(args) -> int:
     Returns:
         0 always; prints what was done, or "nothing due".
     """
-    from .signal import from_config
+    from .signal.client import from_config
     sig = from_config()
     contests = [contest_dir(args.name)] if args.name else registry.running(_all_contests())
     lines = [line for c in contests for line in inbox.deadlines(c, sig)]
@@ -634,7 +634,7 @@ def cmd_setup(args) -> int:
         print("\nnext steps:")
         for line in todo:
             print(f"  - {line}")
-    from .signal import read_config
+    from .signal.client import read_config
     if read_config():
         print("Signal: `house setup --signal-hook` pokaże nowe wiadomości na starcie sesji w repo house")
     print("\nthen: bin/house sync && bin/house adapt <contest>")

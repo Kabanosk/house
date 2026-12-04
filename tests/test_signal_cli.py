@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from houselib import cli, signalstore
+from houselib import cli
+from houselib.signal import store as signalstore
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
 
@@ -35,7 +36,7 @@ class CliCase(unittest.TestCase):
 
 class PullMigrateTest(CliCase):
     def test_pull_without_signal(self):
-        with mock.patch("houselib.signal.from_config", return_value=None):
+        with mock.patch("houselib.signal.client.from_config", return_value=None):
             code, out, _ = self.run_cli("pull")
         self.assertEqual(code, 0)
         self.assertIn("Signal wyłączony", out)
@@ -44,7 +45,7 @@ class PullMigrateTest(CliCase):
         from tests import signal_fixtures as fx
         from tests.test_signalstore import FakeSig
         sig = FakeSig([fx.self_note(100, "a"), fx.dm(101, "b")])
-        with mock.patch("houselib.signal.from_config", return_value=sig):
+        with mock.patch("houselib.signal.client.from_config", return_value=sig):
             code, out, _ = self.run_cli("pull", "--timeout", "5")
         self.assertEqual(code, 0)
         self.assertIn("odebrano 1, odrzucono 1 (spoza dozwolonych)", out)
@@ -76,10 +77,10 @@ class FakeRun:
 class SendTest(CliCase):
     def setUp(self):
         super().setUp()
-        from houselib.signal import Signal
+        from houselib.signal.client import Signal
         self.run = FakeRun()
         self.sig = Signal("+48111", "sc", run=self.run)
-        self.patch = mock.patch("houselib.signal.from_config", return_value=self.sig)
+        self.patch = mock.patch("houselib.signal.client.from_config", return_value=self.sig)
         self.patch.start()
         self.home = self.tmp / "home"
         self.home.mkdir()
@@ -200,7 +201,7 @@ class SendTest(CliCase):
         self.assertIn("✗ nie wysłano", out)
 
     def test_not_configured(self):
-        with mock.patch("houselib.signal.from_config", return_value=None):
+        with mock.patch("houselib.signal.client.from_config", return_value=None):
             code, _, err = self.run_cli("send", "self", "x")
         self.assertEqual(code, 1)
         self.assertIn("Signal nie jest skonfigurowany", err)
@@ -222,7 +223,7 @@ class AllowDenyTest(CliCase):
 
     def setUp(self):
         super().setUp()
-        self.patch = mock.patch("houselib.signal.from_config", return_value=GroupSig(list(self.GROUPS)))
+        self.patch = mock.patch("houselib.signal.client.from_config", return_value=GroupSig(list(self.GROUPS)))
         self.patch.start()
 
     def tearDown(self):
@@ -233,7 +234,7 @@ class AllowDenyTest(CliCase):
         return mock.patch.multiple("houselib.signalcli", _tty=lambda: True, _ask=lambda prompt: answer)
 
     def config(self):
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         return signalchats.load_config()
 
     def test_allow_without_tty_refused(self):
@@ -242,7 +243,7 @@ class AllowDenyTest(CliCase):
         self.assertEqual(code, 2)
         self.assertIn("decyzja człowieka", err)
         self.assertIn("poproś Wojtka", err)
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         self.assertFalse(signalchats.config_path().exists())
 
     def test_allow_with_tty(self):
@@ -307,9 +308,9 @@ class AllowDenyTest(CliCase):
         self.assertIn("techarena", self.config())
 
     def test_deny_contest_group_refused(self):
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         contest = signalchats.Chat("gFR", "fr", "Team", "konkurs fr-2026")
-        with self.tty(), mock.patch("houselib.signalchats.allowed",
+        with self.tty(), mock.patch("houselib.signal.chats.allowed",
                                     return_value={"self": signalchats.Chat("self", "self", "n", "zawsze"),
                                                   "gFR": contest}):
             code, _, err = self.run_cli("deny", "fr")
@@ -320,14 +321,14 @@ class AllowDenyTest(CliCase):
 class GroupsTest(CliCase):
     def setUp(self):
         super().setUp()
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         signalchats.save_config({"techarena": {"id": "gT", "name": "techarena_claude", "added": "x"}})
         from datetime import datetime
         for i, chat in enumerate(["gT", "gT", "self"]):
             t = datetime(2026, 11, 16, 12, 18 + i).astimezone().isoformat()
             signalstore.append({"v": 1, "key": f"{chat}:a:{i}", "kind": "message", "dir": "in", "chat": chat,
                                 "ts": i, "time": t, "text": "x", "sender": {"name": "A"}})
-        self.patch = mock.patch("houselib.signal.from_config", return_value=GroupSig(
+        self.patch = mock.patch("houselib.signal.client.from_config", return_value=GroupSig(
             [{"id": "gT", "name": "techarena_claude"}, {"id": "gP1", "name": "Rodzina"},
              {"id": "gP2", "name": "Szkoła"}]))
         self.patch.start()
@@ -365,14 +366,14 @@ class GroupsTest(CliCase):
 class ReadShowTest(CliCase):
     def setUp(self):
         super().setUp()
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         signalchats.save_config({"techarena": {"id": "gT", "name": "techarena_claude", "added": "x"}})
         from tests.test_signalread import sample
         self.events = sample()
         for e in self.events:
             signalstore.append(e)
         self.ts = [e["ts"] for e in self.events]
-        self.noconf = mock.patch("houselib.signal.from_config", return_value=None)
+        self.noconf = mock.patch("houselib.signal.client.from_config", return_value=None)
         self.noconf.start()
 
     def tearDown(self):
@@ -396,7 +397,7 @@ class ReadShowTest(CliCase):
         self.assertEqual(rows[0]["text"], "Spoko, a jaki wynik ma teraz baseline?")
 
     def test_read_offline_never_pulls(self):
-        with mock.patch("houselib.signalstore.pull") as pull:
+        with mock.patch("houselib.signal.store.pull") as pull:
             self.run_cli("read", "--offline")
         pull.assert_not_called()
 
@@ -406,9 +407,9 @@ class ReadShowTest(CliCase):
         self.assertIn("Signal wyłączony, pokazuję zapisane", out.splitlines()[0])
 
     def test_read_pull_error_keeps_exit_0(self):
-        from houselib.signalstore import PullResult
-        with mock.patch("houselib.signal.from_config", return_value=object()), \
-                mock.patch("houselib.signalstore.pull", return_value=PullResult(error="timeout")):
+        from houselib.signal.store import PullResult
+        with mock.patch("houselib.signal.client.from_config", return_value=object()), \
+                mock.patch("houselib.signal.store.pull", return_value=PullResult(error="timeout")):
             code, out, _ = self.run_cli("read")
         self.assertEqual(code, 0)
         self.assertIn("błąd odbioru: timeout", out.splitlines()[0])
@@ -416,8 +417,8 @@ class ReadShowTest(CliCase):
     def test_read_skips_pull_within_60s(self):
         from datetime import datetime
         signalstore.update_state(last_pull_ok=datetime.now().astimezone().isoformat(timespec="seconds"))
-        with mock.patch("houselib.signal.from_config", return_value=object()), \
-                mock.patch("houselib.signalstore.pull") as pull:
+        with mock.patch("houselib.signal.client.from_config", return_value=object()), \
+                mock.patch("houselib.signal.store.pull") as pull:
             self.run_cli("read")
         pull.assert_not_called()
 
@@ -456,7 +457,7 @@ class ReadShowTest(CliCase):
 class UnreadStatusTest(CliCase):
     def setUp(self):
         super().setUp()
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         signalchats.save_config({"techarena": {"id": "gT", "name": "techarena_claude", "added": "x"}})
         from datetime import datetime, timedelta
 
@@ -464,7 +465,7 @@ class UnreadStatusTest(CliCase):
         now = datetime.now().astimezone()
         for i in range(3):
             signalstore.append(msg(now - timedelta(minutes=10 - i), f"m{i}"))
-        self.noconf = mock.patch("houselib.signal.from_config", return_value=None)
+        self.noconf = mock.patch("houselib.signal.client.from_config", return_value=None)
         self.noconf.start()
 
     def tearDown(self):
@@ -508,7 +509,7 @@ class AutoMigrateTest(CliCase):
         from houselib.common.paths import data_dir
         (data_dir() / "inbox.jsonl").write_text(
             '{"ts": 1794572848072, "chat": "self", "sender": "W", "text": "stara"}\n')
-        with mock.patch("houselib.signal.from_config", return_value=None):
+        with mock.patch("houselib.signal.client.from_config", return_value=None):
             code, out, err = self.run_cli("read", "self", "--offline")
         self.assertEqual(code, 0)
         self.assertIn("stara", out)
@@ -518,9 +519,9 @@ class AutoMigrateTest(CliCase):
 class MaintenanceCliTest(CliCase):
     def setUp(self):
         super().setUp()
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         signalchats.save_config({"techarena": {"id": "gT", "name": "techarena_claude", "added": "x"}})
-        self.noconf = mock.patch("houselib.signal.from_config", return_value=None)
+        self.noconf = mock.patch("houselib.signal.client.from_config", return_value=None)
         self.noconf.start()
 
     def tearDown(self):
@@ -548,8 +549,8 @@ class MaintenanceCliTest(CliCase):
 
     def test_pull_maintenance_compacts_once_a_day(self):
         from tests.test_signalstore import FakeSig
-        with mock.patch("houselib.signal.from_config", return_value=FakeSig([])), \
-                mock.patch("houselib.signalstore.compact", return_value={"events": 0, "scrubbed": 0, "purged": 0,
+        with mock.patch("houselib.signal.client.from_config", return_value=FakeSig([])), \
+                mock.patch("houselib.signal.store.compact", return_value={"events": 0, "scrubbed": 0, "purged": 0,
                                                                          "bad_lines": 0}) as compact:
             self.run_cli("pull", "--maintenance")
             self.assertEqual(compact.call_count, 1)
@@ -561,12 +562,12 @@ class MaintenanceCliTest(CliCase):
 class ArchiveCliTest(CliCase):
     def setUp(self):
         super().setUp()
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         signalchats.save_config({"techarena-claude": {"id": "gT", "name": "techarena_claude", "added": "x"}})
         signalstore.append({"v": 1, "key": "gT:a:1794821893403", "kind": "message", "dir": "in", "chat": "gT",
                             "chat_alias": "techarena-claude", "ts": 1794821893403,
                             "time": "2026-11-16T10:38:13+01:00", "text": "x", "sender": {"name": "A"}})
-        self.noconf = mock.patch("houselib.signal.from_config", return_value=None)
+        self.noconf = mock.patch("houselib.signal.client.from_config", return_value=None)
         self.noconf.start()
 
     def tearDown(self):
@@ -591,7 +592,7 @@ class ArchiveCliTest(CliCase):
         def fake(run=None, which=None, timeout=600):
             seen["called"] = True
             return ["techarena-claude-20261116-20261116.md"]
-        with mock.patch("houselib.signalstore.summarize_pending", side_effect=fake):
+        with mock.patch("houselib.signal.store.summarize_pending", side_effect=fake):
             code, out, _ = self.run_cli("archive", "--summarize")
         self.assertEqual(code, 0)
         self.assertTrue(seen)
@@ -599,11 +600,11 @@ class ArchiveCliTest(CliCase):
 
     def test_maintenance_summarizes_new_archives(self):
         from tests.test_signalstore import FakeSig
-        with mock.patch("houselib.signal.from_config", return_value=FakeSig([])), \
-                mock.patch("houselib.signalstore.compact",
+        with mock.patch("houselib.signal.client.from_config", return_value=FakeSig([])), \
+                mock.patch("houselib.signal.store.compact",
                            return_value={"events": 1, "scrubbed": 0, "purged": 0, "bad_lines": 0,
                                          "archived": ["a.zip"]}), \
-                mock.patch("houselib.signalstore.summarize_pending", return_value=["a.md"]) as summ:
+                mock.patch("houselib.signal.store.summarize_pending", return_value=["a.md"]) as summ:
             _, out, _ = self.run_cli("pull", "--maintenance")
         summ.assert_called_once()
         self.assertIn("archiwum: a.zip", out)
@@ -613,7 +614,7 @@ class MaintenanceCliReviewTest(MaintenanceCliTest):
     def test_deny_purge_reports_when_compact_is_skipped(self):
         signalstore.append({"v": 1, "key": "gT:a:1", "kind": "message", "dir": "in", "chat": "gT", "ts": 1})
         with mock.patch.multiple("houselib.signalcli", _tty=lambda: True, _ask=lambda prompt: "t"), \
-                mock.patch("houselib.signalstore.compact", return_value={"skipped": "magazyn zajęty"}):
+                mock.patch("houselib.signal.store.compact", return_value={"skipped": "magazyn zajęty"}):
             code, out, _ = self.run_cli("deny", "techarena", "--purge")
         self.assertEqual(code, 1)
         self.assertNotIn("historia usunięta", out)
@@ -621,9 +622,9 @@ class MaintenanceCliReviewTest(MaintenanceCliTest):
         self.assertEqual(signalstore.read_state()["purge"], {"gT": "techarena"})
 
     def test_deny_purge_keeps_config_when_store_busy(self):
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         with mock.patch.multiple("houselib.signalcli", _tty=lambda: True, _ask=lambda prompt: "t"), \
-                mock.patch("houselib.signalstore.request_purge", side_effect=RuntimeError("magazyn zajęty")):
+                mock.patch("houselib.signal.store.request_purge", side_effect=RuntimeError("magazyn zajęty")):
             code, _, _ = self.run_cli("deny", "techarena", "--purge")
         self.assertEqual(code, 1)
         self.assertIn("techarena", signalchats.load_config())
@@ -636,7 +637,8 @@ class MaintenanceCliReviewTest(MaintenanceCliTest):
 
 class AgentOnTest(CliCase):
     def test_on_resets_cursor_and_snapshots_members(self):
-        from houselib import signalagent, signalchats
+        from houselib import signalagent
+        from houselib.signal import chats as signalchats
         signalchats.save_config({"techarena": {"id": "gT", "name": "t", "added": "x"}})
         store = signalagent.JobStore()
         store.set_state(cursor=0)
@@ -648,7 +650,7 @@ class AgentOnTest(CliCase):
             def group_members(self, gid):
                 return ["u-a"]
         with mock.patch("houselib.signalcli._tty", return_value=True), \
-                mock.patch("houselib.signal.from_config", return_value=Sig()), \
+                mock.patch("houselib.signal.client.from_config", return_value=Sig()), \
                 mock.patch("houselib.setup.install_signal_timer") as timer:
             self.assertEqual(self.run_cli("agent", "on")[0], 0)
         self.assertEqual(store.state()["cursor"], signalstore.last_seq())

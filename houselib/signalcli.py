@@ -9,7 +9,9 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import signalchats, signalread, signalstore
+from .signal import chats as signalchats
+from .signal import read as signalread
+from .signal import store as signalstore
 
 MAX_FILE = 100 * 1024 * 1024
 FORBIDDEN_DIRS = (".ssh", ".config", ".local/share/signal-cli")
@@ -23,7 +25,7 @@ def _usage(msg: str) -> int:
 
 def _client():
     """The configured `Signal` client or None (looked up at call time so tests can patch it)."""
-    from . import signal
+    from .signal import client as signal
     return signal.from_config()
 
 
@@ -158,8 +160,9 @@ def cmd_send(args) -> int:
     typed is replaced. Exit 0 sent, 1 Signal not configured or sending failed, 2 bad chat / unknown or ambiguous
     ts / refused file / nothing to send.
     """
-    from . import guard, notify, signalhost
+    from . import guard, notify
     from .contest import identity
+    from .signal import host as signalhost
     sig = _client()
     try:
         chat = signalchats.resolve(args.chat, sig)

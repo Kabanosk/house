@@ -1,11 +1,12 @@
-"""`houselib.signalhost`: this computer's name in house messages and who handles an event (several linked devices)."""
+"""`houselib.signal.host`: this computer's name in house messages and who handles an event (several linked devices)."""
 import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from houselib import signalchats, signalhost
+from houselib.signal import chats as signalchats
+from houselib.signal import host as signalhost
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
 

@@ -367,7 +367,7 @@ def _signal_round(contest: Path) -> None:
     try:
         from . import inbox
         from .contest import registry
-        from .signal import from_config
+        from .signal.client import from_config
         s = from_config()
         if s is not None:
             everyone = registry.all_running() or [contest]
@@ -412,7 +412,7 @@ def _write_report(contest: Path, rep: NightReport, started: datetime, tampering:
         lines.append(f"| {a.task} | {a.n} | {a.outcome} | {details} | `{a.log}` |")
     if rep.signal_seq is not None:
         try:
-            from .signalread import night_line
+            from .signal.read import night_line
             lines += ["", night_line(rep.signal_seq)]
         except Exception:  # noqa: BLE001, S110 — the report must be written even if the store is unreadable
             pass
@@ -474,7 +474,7 @@ def run_night(contest: Path, hours: float = 8, max_tasks: int | None = None,
     started_at, t0 = datetime.now(), now()
     rep = NightReport()
     try:
-        from . import signalstore
+        from .signal import store as signalstore
         rep.signal_seq = signalstore.last_seq()
     except Exception:  # noqa: BLE001, S110 — Signal trouble never stops the night
         pass

@@ -1,10 +1,10 @@
-"""`houselib.signal`: thin wrapper around signal-cli (injectable runner, no real network in tests)."""
+"""`houselib.signal.client`: thin wrapper around signal-cli (injectable runner, no real network in tests)."""
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import signal as sig
+from houselib.signal import client as sig
 from tests import helpers  # noqa: F401  (isolates Signal config)
 
 
@@ -67,7 +67,7 @@ class SignalTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def out_events(self):
-        from houselib import signalstore
+        from houselib.signal import store as signalstore
         return [e for e in signalstore.iter_events() if e["dir"] == "out"]
 
     def test_send_logs_out_event(self):
@@ -93,7 +93,7 @@ class SignalTest(unittest.TestCase):
         self.assertIn(":out-failed-", e["key"])
 
     def test_send_quote_and_attachments_argv(self):
-        from houselib import signalstore
+        from houselib.signal import store as signalstore
         signalstore.append({"v": 1, "key": "gT:u-kuba:50", "kind": "message", "dir": "in", "chat": "gT", "ts": 50,
                             "text": "Spoko, a jaki wynik?", "sender": {"name": "Kuba Nowak"}})
         f = Path(self._tmp.name) / "lb.png"
@@ -109,7 +109,7 @@ class SignalTest(unittest.TestCase):
 
     def test_log_failure_never_breaks_send(self):
         from unittest import mock
-        with mock.patch("houselib.signalstore.record_out", side_effect=OSError("disk")):
+        with mock.patch("houselib.signal.store.record_out", side_effect=OSError("disk")):
             self.assertEqual(sig.Signal("+1", "sc", run=FakeRun("9\n")).send("x"), 9)
 
     def test_send_note_to_self(self):

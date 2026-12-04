@@ -193,7 +193,7 @@ def _author_prefix(key: str) -> str:
 
 def _pending(events: list[dict], chats: set[str], done: dict) -> tuple[list[Message], list[dict]]:
     """Unhandled messages and edits from the chats that can answer, oldest first."""
-    from .signalstore import latest
+    from .signal.store import latest
     msgs, edits = [], []
     for e in sorted(latest(events), key=lambda e: e.get("ts") or 0):
         if e.get("chat") not in chats or e.get("dir") not in ("in", "own") or e.get("key") in done:
@@ -212,7 +212,7 @@ def _reactions(events: list[dict], chats: set[str], done: dict) -> tuple[list[Me
     Per sender and target only the latest unhandled reaction counts; when it is a removal, the sender's pending
     reactions to that target are cancelled.
     """
-    from .signalstore import latest
+    from .signal.store import latest
     last: dict[tuple, list[dict]] = {}
     for e in sorted(latest(events), key=lambda e: e.get("ts") or 0):
         if (e.get("kind") == "reaction" and e.get("chat") in chats and e.get("dir") in ("in", "own")
@@ -252,7 +252,8 @@ def process(contests: list[Path], sig, scope: list[Path] | None = None, *, timeo
         Human-readable log lines (answers applied, disambiguation asked, edits after recording, migration).
         Empty when there is nothing to report or `sig` is None; `[SKIPPED_LOCKED]` if another run holds the lock.
     """
-    from . import signalchats, signalstore
+    from .signal import chats as signalchats
+    from .signal import store as signalstore
     contests = registry.running(contests)
     if sig is None:
         return []
@@ -305,7 +306,7 @@ def process(contests: list[Path], sig, scope: list[Path] | None = None, *, timeo
                 done[edit_key] = None
         signalstore.write_json(done_path, done)
         if reader:
-            from . import signalread
+            from .signal import read as signalread
             n = sum(c for alias, c in signalread.unread_counts(reader).items() if alias != signalchats.SELF)
             if n:
                 log.append(f"signal: {signalread.nowe(n)} w grupach (house signal unread)")

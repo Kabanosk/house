@@ -7,7 +7,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-from houselib import adapters, hook, scaffold, signalchats, signalread, signalstore
+from houselib import adapters, hook, scaffold
+from houselib.signal import chats as signalchats
+from houselib.signal import read as signalread
+from houselib.signal import store as signalstore
 from tests import signal_fixtures as fx
 from tests.helpers import FAKE_TOOLS, git, make_root
 from tests.test_signalstore import FakeSig
@@ -35,7 +38,7 @@ class SignalHookTest(unittest.TestCase):
         self.sig = FakeSig(self.incoming)
         self.sig.list_groups = list
         self.sig.send = lambda *a, **k: 1
-        self.patch = mock.patch("houselib.signal.from_config", return_value=self.sig)
+        self.patch = mock.patch("houselib.signal.client.from_config", return_value=self.sig)
         self.patch.start()
 
     def tearDown(self):
@@ -86,7 +89,7 @@ class SignalHookTest(unittest.TestCase):
         self.assertRegex(out.strip(), r"^signal: brak nowych · ostatni odbiór \d\d:\d\d$")
 
     def test_not_configured_prints_nothing(self):
-        with mock.patch("houselib.signal.from_config", return_value=None):
+        with mock.patch("houselib.signal.client.from_config", return_value=None):
             self.assertEqual(self.start(self.root), "")
 
     def test_hook_fail_open(self):

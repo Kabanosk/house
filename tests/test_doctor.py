@@ -65,8 +65,8 @@ class SignalStatusTest(unittest.TestCase):
         self.tmp = Path(self._tmp.name)
         self.patches = [mock.patch.dict(os.environ, {"HOUSE_DATA_DIR": str(self.tmp / "data"),
                                                      "HOUSE_SIGNAL_CONFIG": str(self.tmp / "signal.toml")}),
-                        mock.patch("houselib.signal.read_config", return_value={"HOUSE_NOTIFY_CHANNEL": "signal"}),
-                        mock.patch("houselib.signal.from_config",
+                        mock.patch("houselib.signal.client.read_config", return_value={"HOUSE_NOTIFY_CHANNEL": "signal"}),
+                        mock.patch("houselib.signal.client.from_config",
                                    return_value=type("S", (), {"binary": "/x/signal-cli", "account": "+1"})()),
                         mock.patch("houselib.doctor.signal_timer_status", return_value=None)]
         for p in self.patches:
@@ -85,7 +85,7 @@ class SignalStatusTest(unittest.TestCase):
     def test_doctor_last_pull_and_error(self):
         from datetime import datetime, timedelta
 
-        from houselib import signalstore
+        from houselib.signal import store as signalstore
         signalstore.update_state(last_pull_ok=datetime.now().astimezone().isoformat(timespec="seconds"))
         out = "\n".join(doctor.signal_status())
         self.assertIn("ostatni odbiór", out)
@@ -97,7 +97,8 @@ class SignalStatusTest(unittest.TestCase):
         self.assertIn("urządzenie odłączone", out)
 
     def test_doctor_bad_lines_and_perms(self):
-        from houselib import signalchats, signalstore
+        from houselib.signal import chats as signalchats
+        from houselib.signal import store as signalstore
         signalstore.append({"v": 1, "key": "k", "kind": "message", "chat": "self", "ts": 1})
         path = signalstore.store_dir() / "messages.jsonl"
         with path.open("a") as f:

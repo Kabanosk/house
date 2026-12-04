@@ -11,7 +11,7 @@ from pathlib import Path
 from houselib import HOUSE_ROOT
 from tests import helpers  # noqa: F401  (sets the test environment before houselib is imported)
 
-LAYERS: dict[str, int] = {"common": 0, "contest": 1}
+LAYERS: dict[str, int] = {"common": 0, "contest": 1, "signal": 2}
 
 # The only edge allowed between two packages of the same layer (spec §5): agent.jobs answers `/lb` with the
 # leaderboard. An entry whose edge no longer exists fails the test.

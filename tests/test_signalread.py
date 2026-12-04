@@ -1,7 +1,7 @@
-"""`houselib.signalread`: folding reactions/edits/deletes, filters, formatting, cursors."""
+"""`houselib.signal.read`: folding reactions/edits/deletes, filters, formatting, cursors."""
 import unittest
 
-from houselib import signalread
+from houselib.signal import read as signalread
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
 
@@ -294,7 +294,7 @@ class CursorTest(unittest.TestCase):
         self.env = mock.patch.dict(os.environ, {"HOUSE_DATA_DIR": str(Path(self._tmp.name) / "data"),
                                                 "HOUSE_SIGNAL_CONFIG": str(Path(self._tmp.name) / "signal.toml")})
         self.env.start()
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         signalchats.save_config({"techarena": {"id": "gT", "name": "techarena_claude", "added": "x"}})
 
     def tearDown(self):
@@ -302,7 +302,7 @@ class CursorTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def add(self, *events):
-        from houselib import signalstore
+        from houselib.signal import store as signalstore
         for e in events:
             signalstore.append(e)
 
@@ -364,7 +364,7 @@ class CursorTest(unittest.TestCase):
         events = sample()
         note = msg(at(11, 58), "fr Q-012: B", chat="self", dir_="own", author="u-own", name="Wojciech Fiołka")
         self.add(*events, note)
-        from houselib import signalstore
+        from houselib.signal import store as signalstore
         signalstore.write_json(signalstore.store_dir() / "cursors.json",
                                {"house": {"start": 0, "at": at(9, 40).isoformat(), "chats": {}}})
         msgs, since = signalread.unread("house", now=NOW, peek=True)
@@ -388,7 +388,7 @@ class CursorTest(unittest.TestCase):
     def test_message_appended_during_unread_is_not_lost(self):
         from unittest import mock
 
-        from houselib import signalstore
+        from houselib.signal import store as signalstore
         self.add(msg(at(12, 0), "first"))
         original = signalread._new
 

@@ -141,7 +141,7 @@ def build(events, now: datetime) -> list[Msg]:
         events: Store events (any order), e.g. `signalstore.iter_events(raw=False)`.
         now: Current time (aware), for expiry.
     """
-    from .signalstore import latest
+    from .store import latest
     evs = sorted(latest(events), key=_order)
     msgs: list[Msg] = []
     index: dict[tuple, list[Msg]] = {}
@@ -419,7 +419,8 @@ def maybe_pull(offline: bool, now: datetime | None = None) -> str | None:
     """
     if offline:
         return None
-    from . import signal, signalstore
+    from . import client as signal
+    from . import store as signalstore
     sig = signal.from_config()
     if sig is None:
         return "Signal wyłączony, pokazuję zapisane"
@@ -451,8 +452,8 @@ def nowe(n: int) -> str:
 def reader_name(cwd: Path) -> str:
     """Whose cursor a session uses: the contest name in a contest repo (or its worktrees), else the name of the git
     main checkout (so every worktree of `house` reads as "house"), else the directory name."""
-    from . import guard
-    from .contest import identity
+    from .. import guard
+    from ..contest import identity
     contest = guard.contest_root(Path(cwd))
     if contest is not None:
         return identity.contest_name(contest)
@@ -480,7 +481,8 @@ def _cursor(cursors: dict, name: str, events: list[dict], now: datetime) -> dict
 def _new(name: str, now: datetime, chat: str | None) -> tuple[list[Msg], dict, dict, list[dict]]:
     """(unread messages, reader's cursor, all cursors, the events read); the cursor may move only up to the
     highest seq among these events, so a message appended meanwhile stays unread."""
-    from . import signalchats, signalstore
+    from . import chats as signalchats
+    from . import store as signalstore
     events = list(signalstore.iter_events(raw=False))
     cursors = signalstore.read_json(signalstore.store_dir() / CURSORS, {})
     cursors = cursors if isinstance(cursors, dict) else {}
@@ -506,7 +508,7 @@ def unread(name: str, *, chat: str | None = None, peek: bool = False,
     Returns:
         (messages sorted by time, time of the previous read or the 24 h start of a new reader).
     """
-    from . import signalstore
+    from . import store as signalstore
     now = now or datetime.now().astimezone()
     msgs, cur, _, events = _new(name, now, chat)
     since = parse_iso(cur.get("at"))
@@ -528,7 +530,7 @@ def unread(name: str, *, chat: str | None = None, peek: bool = False,
 
 def unread_counts(name: str, now: datetime | None = None) -> dict[str, int]:
     """Alias → number of unread messages for the reader, without moving any cursor (hook, inbox)."""
-    from . import signalchats
+    from . import chats as signalchats
     aliases = {c.id: c.alias for c in signalchats.allowed(None).values()}
     msgs, _, _, _ = _new(name, now or datetime.now().astimezone(), None)
     out: dict[str, int] = {}
@@ -569,7 +571,7 @@ def night_line(since_seq: int) -> str:
         since_seq: Store seq when the night started; messages first stored after it are counted (house's own
             sent messages and reactions are not).
     """
-    from . import signalstore
+    from . import store as signalstore
     new = [e for e in signalstore.latest(signalstore.iter_events(raw=False))
            if int(e.get("first_seq") or 0) > since_seq and e.get("kind") in ("message", "other")
            and e.get("dir") in ("in", "own")]

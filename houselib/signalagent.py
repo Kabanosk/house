@@ -247,7 +247,7 @@ class JobStore:
     """
 
     def __init__(self):
-        from . import signalstore
+        from .signal import store as signalstore
         self.dir = signalstore.store_dir() / "agent"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.dir.chmod(0o700)
@@ -269,12 +269,12 @@ class JobStore:
             os.close(fd)
 
     def _read(self, name: str, default):
-        from . import signalstore
+        from .signal import store as signalstore
         value = signalstore.read_json(self.dir / name, default)
         return value if isinstance(value, type(default)) else default
 
     def _write(self, name: str, value) -> None:
-        from . import signalstore
+        from .signal import store as signalstore
         signalstore.write_json(self.dir / name, value)
 
     def state(self) -> dict:
@@ -287,7 +287,7 @@ class JobStore:
         return state
 
     def _audit(self, job: Job, change: dict) -> None:
-        from . import signalstore
+        from .signal import store as signalstore
         record = {"at": datetime.now().astimezone().isoformat(timespec="seconds"), "job": job.id, **change}
         if "text" in record:
             record["text_sha256"] = hashlib.sha256(str(record.pop("text")).encode()).hexdigest()
@@ -439,8 +439,9 @@ def prepare(job: Job) -> Path:
     The context holds only this chat (last 30 messages); the attachments of the request message are copied to
     `.house-job/in/`. `.house-job/` and `.worktrees/` are excluded from git.
     """
-    from . import signalread, signalstore
     from .common import gitutil
+    from .signal import read as signalread
+    from .signal import store as signalstore
     repo, wt, branch = Path(job.repo), worktree_of(job), f"signal/{job.id}"
     gitutil.exclude(repo, ".worktrees/")
     if not wt.exists():
@@ -751,7 +752,7 @@ def _contest_name(contest: str | None) -> str | None:
 
 
 def _snippet(text: str, width: int = 40) -> str:
-    from .signalread import snippet
+    from .signal.read import snippet
     return snippet(text, width)
 
 
@@ -964,7 +965,8 @@ def tick(sig, now: datetime | None = None, run=subprocess.run, claude: str | Non
     Returns:
         Log lines.
     """
-    from . import signalchats, signalstore
+    from .signal import chats as signalchats
+    from .signal import store as signalstore
     if sig is None:
         return ["agent: Signal wyłączony"]
     now = now or datetime.now().astimezone()
@@ -1061,7 +1063,7 @@ def target_host(item: "Request | Command", event: dict, events: list[dict] = ())
     before hosts were named); for a quoted request or command (e.g. `/stop` replying to your own `@claude`), the
     host that one was addressed to: named, else the host of the house message it quoted.
     """
-    from . import signalhost
+    from .signal import host as signalhost
     if item.host:
         return item.host
     text, stored = _quoted(event, events)
@@ -1079,7 +1081,7 @@ def target_host(item: "Request | Command", event: dict, events: list[dict] = ())
 
 def seen_hosts(events: list[dict], now: datetime) -> set[str]:
     """Hosts named in the prefix of a house message (sent here or synced from another device) in the last 30 days."""
-    from . import signalhost
+    from .signal import host as signalhost
     cutoff = (now - timedelta(days=KNOWN_HOSTS_DAYS)).timestamp() * 1000
     parsed = (signalhost.parse_prefix(e.get("text")) for e in events
               if e.get("dir") in ("out", "own") and int(e.get("ts") or 0) >= cutoff)
@@ -1088,7 +1090,7 @@ def seen_hosts(events: list[dict], now: datetime) -> set[str]:
 
 def known_hosts(events: list[dict], now: datetime) -> list[str]:
     """This host, `agent_host` and every host seen in the last 30 days, sorted."""
-    from . import signalhost
+    from .signal import host as signalhost
     return sorted((seen_hosts(events, now) | {signalhost.this_host(), signalhost.agent_host()}) - {None})
 
 
@@ -1097,7 +1099,7 @@ def _host_config_broken(sig, store: "JobStore") -> bool:
 
     The owner gets one alarm in Note to Self per distinct problem; events wait (the cursor stays) until the fix.
     """
-    from . import signalhost
+    from .signal import host as signalhost
     problems = signalhost.problems()
     text = "; ".join(problems)
     if store.state().get("host_alarm") != text:
@@ -1113,7 +1115,7 @@ def _elsewhere(item: "Request | Command", event: dict, sig, chats: dict, events:
 
     A host name nobody knows is answered by the default host, so a typo is never swallowed silently.
     """
-    from . import signalhost
+    from .signal import host as signalhost
     if signalhost.addressed_to_me(target_host(item, event, events)):
         return False
     if item.host and item.chat in chats and signalhost.addressed_to_me(None):
@@ -1134,7 +1136,7 @@ def stop_job(job: Job, store: "JobStore", run=subprocess.run) -> Job:
 
 
 def _elapsed(job: Job, now: datetime) -> str:
-    from .signalread import parse_iso
+    from .signal.read import parse_iso
     start = parse_iso(job.started)
     return f"{int((now - start).total_seconds() // 60)} min" if start else "?"
 
@@ -1142,7 +1144,7 @@ def _elapsed(job: Job, now: datetime) -> str:
 def _leaderboard(cmd: Command, sig, store: "JobStore", chats: dict | None, now: datetime, quote) -> list[str]:
     """`/lb`: per contest of the chat, changes since this chat's previous `/lb` (state `lb_seen`), never a fetch."""
     from . import leaderboard
-    from .signalread import parse_iso
+    from .signal.read import parse_iso
     contests = list((chats or {}).get(cmd.chat).contests) if (chats or {}).get(cmd.chat) else []
     if not contests:
         _say(sig, cmd.chat, "brak konkursu dla tej rozmowy", quote=quote)
@@ -1173,7 +1175,7 @@ def handle_command(cmd: Command, sig, store: "JobStore", run=subprocess.run, cha
     """Answer a chat command without a model: /status, /lb, /stop (this chat's jobs only), /agent off|on (owner)."""
     now = now or datetime.now().astimezone()
     quote = (int(cmd.key.rsplit(":", 1)[1]), cmd.author)
-    from . import signalhost
+    from .signal import host as signalhost
     host = signalhost.this_host()
     if cmd.name == "agent-off":
         store.set_enabled(False)
@@ -1188,7 +1190,7 @@ def handle_command(cmd: Command, sig, store: "JobStore", run=subprocess.run, cha
     contest = next((j.contest for j in mine if j.contest), None)
     if cmd.name == "status":
         last = (store.state().get("status_at") or {}).get(cmd.chat)
-        from .signalread import parse_iso
+        from .signal.read import parse_iso
         if last and now - parse_iso(last) < STATUS_EVERY:
             return []
         store.set_state(status_at={**(store.state().get("status_at") or {}), cmd.chat: now.isoformat()})
@@ -1226,7 +1228,7 @@ GC_AFTER = timedelta(days=7)
 
 def gc(now: datetime | None = None) -> list[str]:
     """Remove worktrees of jobs that ended over 7 days ago (their branches stay for merging)."""
-    from .signalread import parse_iso
+    from .signal.read import parse_iso
     now = now or datetime.now().astimezone()
     store, removed = JobStore(), []
     for job in store.all():
@@ -1246,7 +1248,7 @@ HELLO_TEMPLATE = "core/templates/signal-hello.md"
 def _greet(sig, store: "JobStore", chats: dict) -> None:
     """Send the S7 greeting once to every allowed group (never Note to Self) while S7 is on, from the default
     host only."""
-    from . import signalhost
+    from .signal import host as signalhost
     if not signalhost.addressed_to_me(None):
         return  # one greeting per group: from the default host only
     greeted = set(store.state().get("greeted") or [])
@@ -1262,11 +1264,11 @@ def _greet(sig, store: "JobStore", chats: dict) -> None:
 
 def _host_lines() -> list[str]:
     """`house doctor` lines about hosts: this host and the default, or why routing may misfire."""
-    from . import signalhost
+    from .signal import host as signalhost
     lines = [f"! S7: {p}" for p in signalhost.problems()]
     default, me = signalhost.agent_host(), signalhost.this_host()
     if default:
-        from . import signalstore
+        from .signal import store as signalstore
         events = signalstore.latest(list(signalstore.iter_events()))
         if default != me and default not in seen_hosts(events, datetime.now().astimezone()):
             lines.append(f"! S7: agent_host {default} nie pisał od {KNOWN_HOSTS_DAYS} dni: literówka? Zlecenia bez "

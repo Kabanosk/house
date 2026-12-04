@@ -34,8 +34,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import signalparse
-from .common.paths import data_dir
+from ..common.paths import data_dir
+from . import parse as signalparse
 
 LOCK_TIMEOUT = 5.0
 MESSAGES = "messages.jsonl"
@@ -329,7 +329,7 @@ def record_out(account: str, chat: str, text: str, ts: int | None, *, attachment
     Returns:
         The event's seq, or None when it went to `pending.jsonl`.
     """
-    from . import signalchats
+    from . import chats as signalchats
     now = datetime.now().astimezone()
     stamp = ts if ts is not None else f"out-failed-{int(now.timestamp() * 1000)}"
     quoted = None
@@ -448,7 +448,7 @@ def pull(sig, chats: dict | None = None, timeout: int = 1, max_messages: int | N
             return res
         ingest_pending()
         if chats is None:
-            from . import signalchats
+            from . import chats as signalchats
             chats = signalchats.allowed(sig)
         aliases = {cid: c.alias for cid, c in chats.items()}
 
@@ -508,7 +508,7 @@ def _old_lines(path: Path) -> list[dict]:
 
 def _skeleton(chat: str, author: str, ts: int, dir_: str, sender: dict, text: str, quote, meta: dict) -> dict:
     """A store event for data that never had a signal-cli envelope (migrated lines)."""
-    from . import signalchats
+    from . import chats as signalchats
     time_ = datetime.fromtimestamp(ts / 1000).astimezone().isoformat(timespec="seconds")
     return {"v": 1, "key": f"{chat}:{author}:{ts}", "kind": "message", "dir": dir_, "chat": chat,
             "chat_alias": signalchats.alias_of(chat), "ts": ts, "time": time_, "received_at": None,
@@ -716,7 +716,7 @@ def _archive_chat(chat: str, alias: str, items: list[dict], unlink: set) -> str 
               and e.get("kind") in ("message", "other", "reaction", "edit", "delete")]
     if not events:
         return None
-    from .signalread import parse_iso
+    from .read import parse_iso
     times = sorted(t for t in (parse_iso(e.get("time")) for e in events) if t)
     span = f"{times[0]:%Y%m%d}-{times[-1]:%Y%m%d}" if times else "bez-daty"
     folder = _private_dir(store_dir() / "archive")
@@ -750,14 +750,14 @@ def _archive_chat(chat: str, alias: str, items: list[dict], unlink: set) -> str 
 def archivable() -> dict[str, str]:
     """Chats that may ever be archived: `signal.toml` groups that are not a running contest's group (id → alias).
     Note to Self and contest groups never are: `house inbox` needs their history."""
-    from . import signalchats
+    from . import chats as signalchats
     contest = {c.id for c in signalchats.allowed(None).values() if c.source.startswith("konkurs")}
     return {g["id"]: alias for alias, g in signalchats.load_config().items() if g["id"] not in contest}
 
 
 def _inactive_chats(items: list[dict], now: datetime) -> dict[str, str]:
     """`archivable()` chats with no message for 180 days."""
-    from .signalread import parse_iso
+    from .read import parse_iso
     groups = archivable()
     newest: dict[str, datetime] = {}
     for e in items:
@@ -783,8 +783,8 @@ def compact(now: datetime | None = None, force_archive: set[str] | frozenset = f
         Counts: `events`, `scrubbed`, `purged` (chats), `bad_lines` (dropped unparsable lines); or
         `{"skipped": "magazyn zajęty"}` when `store.lock` is not available.
     """
-    from . import signalchats
-    from .signalread import parse_iso
+    from . import chats as signalchats
+    from .read import parse_iso
     now = now or datetime.now().astimezone()
     allowed_archive = archivable() if force_archive else {}
     refused = [c for c in force_archive if c not in allowed_archive]
@@ -887,7 +887,7 @@ def compact(now: datetime | None = None, force_archive: set[str] | frozenset = f
 
 
 def _transcript(rows: list[dict]) -> str:
-    from .signalread import parse_iso
+    from .read import parse_iso
     out = []
     for r in rows:
         if r.get("kind") not in ("message", "other"):

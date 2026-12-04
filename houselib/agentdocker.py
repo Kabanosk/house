@@ -90,7 +90,7 @@ def ensure_proxy(run=subprocess.run) -> None:
 
 
 def token_path() -> Path:
-    from . import signalchats
+    from .signal import chats as signalchats
     return signalchats.config_path().parent / "agent-token"
 
 

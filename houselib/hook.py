@@ -120,13 +120,14 @@ def signal_summary(reader: str, now: datetime | None = None) -> list[str]:
     Line 1: how many are new per chat and the command to read them (or "brak nowych"), with the last receive
     time. Then at most the 3 newest, one line each.
     """
-    from . import signalread, signalstore
+    from .signal import read as signalread
+    from .signal import store as signalstore
     now = now or datetime.now().astimezone()
     last = signalread.fmt_time(signalread.parse_iso(signalstore.read_state().get("last_pull_ok")), now)
     msgs, _ = signalread.unread(reader, peek=True, now=now)
     if not msgs:
         return [f"signal: brak nowych · ostatni odbiór {last}"]
-    from . import signalchats
+    from .signal import chats as signalchats
     aliases = {c.id: c.alias for c in signalchats.allowed(None).values()}
 
     def alias_of(m) -> str:
@@ -153,8 +154,8 @@ def _signal_lines(contest: Path | None, cwd: Path) -> list[str]:
     try:
         from . import inbox
         from .contest import registry
-        from .signal import from_config
-        from .signalread import reader_name
+        from .signal.client import from_config
+        from .signal.read import reader_name
         sig = from_config()
         if sig is None:
             return []

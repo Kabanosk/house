@@ -21,11 +21,11 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from . import signalhost
 from .common.paths import data_dir
 from .contest import questions
 from .contest.identity import _notify_spec, alias, contest_name
-from .signal import from_config
+from .signal import host as signalhost
+from .signal.client import from_config
 
 
 def prefix(contest: Path) -> str:

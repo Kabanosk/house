@@ -35,6 +35,12 @@ class RewriteTest(unittest.TestCase):
         out, _ = rewrite("from houselib.signalchats import Chat\n", "tests/test_x.py")
         self.assertEqual(out, "from houselib.signal.chats import Chat\n")
 
+    def test_aliased_names_get_own_statements_with_indent(self):
+        src = "def f():\n    from . import signalstore, signalchats, fm\n"
+        out, _ = rewrite(src, "houselib/x.py")
+        self.assertEqual(out, "def f():\n    from .signal import chats as signalchats\n    from .signal import store as signalstore\n"
+                              "    from .common import fm\n")
+
     def test_name_that_does_not_change_has_no_alias(self):
         out, _ = rewrite("from . import notify\n", "houselib/x.py")
         self.assertEqual(out, "from .bridge import notify\n")

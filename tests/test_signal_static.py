@@ -7,8 +7,9 @@ from houselib import HOUSE_ROOT
 
 class StaticTest(unittest.TestCase):
     def test_only_store_calls_receive(self):
-        callers = {p.name for p in (HOUSE_ROOT / "houselib").glob("*.py") if re.search(r"\.receive\(", p.read_text())}
-        self.assertEqual(callers, {"signalstore.py"})
+        base = HOUSE_ROOT / "houselib"
+        callers = {p.relative_to(base).as_posix() for p in base.rglob("*.py") if re.search(r"\.receive\(", p.read_text())}
+        self.assertEqual(callers, {"signal/store.py"})
 
     def test_agents_know_the_commands(self):
         for rel in ("core/protocols/questions.md", "core/agents/coordinator.md"):

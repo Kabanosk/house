@@ -7,9 +7,10 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from houselib import inbox, signalstore
+from houselib import inbox
 from houselib.common.paths import data_dir
 from houselib.contest import identity, registry
+from houselib.signal import store as signalstore
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
 OWN = "+48111"
@@ -54,7 +55,7 @@ class FakeSignal:
     attachments_dir = Path("/nonexistent")
 
     def receive(self, handle, timeout=1, max_messages=None, should_stop=lambda: False):
-        from houselib.signal import ReceiveResult
+        from houselib.signal.client import ReceiveResult
         out, self.incoming = self.incoming, []
         for obj in out:
             handle(obj)
@@ -171,7 +172,7 @@ class InboxTest(InboxCase):
         self.assertEqual([e["text"] for e in signalstore.iter_events()], ["notatka"])
 
     def test_toml_group_stored_not_routed(self):
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         with mock.patch.dict(os.environ, {"HOUSE_SIGNAL_CONFIG": str(Path(self._tmp.name) / "signal.toml")}):
             signalchats.save_config({"techarena": {"id": "gTA", "name": "techarena_claude", "added": "x"}})
             sig, log = self.run_inbox([group_msg(300, "Q-001: A", "gTA")])
@@ -212,7 +213,7 @@ class InboxTest(InboxCase):
         self.assertEqual(log, [])
 
     def test_unread_line(self):
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         with mock.patch.dict(os.environ, {"HOUSE_SIGNAL_CONFIG": str(Path(self._tmp.name) / "signal.toml")}):
             signalchats.save_config({"techarena": {"id": "gTA", "name": "techarena_claude", "added": "x"}})
             sig = FakeSignal([group_msg(int(datetime.now().timestamp() * 1000), "cześć", "gTA"),

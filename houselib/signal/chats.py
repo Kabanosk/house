@@ -13,8 +13,9 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import notify, signalhost
-from .common.paths import data_dir
+from .. import notify
+from ..common.paths import data_dir
+from . import host as signalhost
 
 SELF = "self"
 RESERVED = {"self", "all"}
@@ -192,8 +193,8 @@ def allowed(sig=None, contests: list[Path] | None = None) -> dict[str, Chat]:
 
 def _allowed_contests(sig, contests: list[Path] | None) -> dict[str, Chat]:
     """Note to Self plus the groups of running contests (see `allowed`)."""
-    from .contest import identity, registry
-    from .contest import spec as specmod
+    from ..contest import identity, registry
+    from ..contest import spec as specmod
     running = registry.all_running() if contests is None else registry.running(contests)
     out = {SELF: Chat(SELF, SELF, "Notatka do siebie", "zawsze")}
     for c in running:

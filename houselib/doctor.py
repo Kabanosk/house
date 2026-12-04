@@ -111,7 +111,8 @@ def alias_collisions(contests: list[Path]) -> dict[str, list[str]]:
 
 def _perm_problems() -> list[str]:
     """Signal store files and dirs whose mode is not 0600 / 0700, and a `signal.toml` that others can read."""
-    from . import signalchats, signalstore
+    from .signal import chats as signalchats
+    from .signal import store as signalstore
     out = []
     d = signalstore.store_dir()
     for path in [d, *d.rglob("*"), signalchats.config_path()]:
@@ -158,8 +159,10 @@ def signal_status(now: datetime | None = None) -> list[str]:
         device says how to relink), broken store lines, `signal.toml` problems and alias collisions, and store
         files with permissions other than 0600/0700.
     """
-    from . import signalchats, signalread, signalstore
-    from .signal import from_config, read_config
+    from .signal import chats as signalchats
+    from .signal import read as signalread
+    from .signal import store as signalstore
+    from .signal.client import from_config, read_config
     if not read_config():
         return ["- signal: not configured (~/.config/house/notify.env); notifications are off"]
     sig = from_config()

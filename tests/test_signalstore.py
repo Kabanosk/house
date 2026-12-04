@@ -1,4 +1,4 @@
-"""`houselib.signalstore`: the durable message store (append with seq, locks, pending fallback, pull, migration)."""
+"""`houselib.signal.store`: the durable message store (append with seq, locks, pending fallback, pull, migration)."""
 import fcntl
 import json
 import os
@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from houselib import signalstore as store
+from houselib.signal import store
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
 
@@ -111,7 +111,7 @@ class FakeSig:
         self.calls = 0
 
     def receive(self, handle, timeout=1, max_messages=None, should_stop=lambda: False):
-        from houselib.signal import ReceiveResult
+        from houselib.signal.client import ReceiveResult
         self.calls += 1
         res = ReceiveResult()
         for i, o in enumerate(self.objs):
@@ -131,7 +131,7 @@ class FakeSig:
 
 
 def chats(**extra):
-    from houselib.signalchats import Chat
+    from houselib.signal.chats import Chat
     out = {"self": Chat("self", "self", "Notatka do siebie", "zawsze"),
            "gT": Chat("gT", "techarena", "techarena_claude", "signal.toml")}
     out.update(extra)
@@ -349,7 +349,7 @@ class ReviewFixesTest(StoreCase):
 
     def test_unexpected_parser_error_skips_one_envelope(self):
         from tests import signal_fixtures as fx
-        with mock.patch("houselib.signalparse.extract", side_effect=[RuntimeError("x"), (None, False)]):
+        with mock.patch("houselib.signal.parse.extract", side_effect=[RuntimeError("x"), (None, False)]):
             res = store.pull(FakeSig([fx.group_in(100, "a"), fx.group_in(101, "b")]), chats())
         self.assertEqual(res.bad_lines, 1)
 
@@ -417,7 +417,7 @@ class CompactTest(CompactCase):
     def test_compact_deleted_expired_retention(self):
         from datetime import datetime, timedelta
 
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         now = datetime(2026, 11, 16, 12, 0).astimezone()
         signalchats.save_config({"techarena": {"id": "gT", "name": "t", "added": "x", "retention_days": 30}})
         f = store.store_dir() / "files/techarena"
@@ -516,7 +516,7 @@ class CompactTest(CompactCase):
 class ArchiveTest(CompactCase):
     def setUp(self):
         super().setUp()
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         signalchats.save_config({"stara": {"id": "gOLD", "name": "Stara grupa", "added": "x"},
                                  "techarena": {"id": "gT", "name": "t", "added": "x"}})
 
@@ -628,7 +628,7 @@ class MaintenanceReviewTest(CompactCase):
     def test_copy_still_used_elsewhere_is_kept(self):
         from datetime import datetime, timedelta
 
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         now = datetime(2026, 11, 16, 12, 0).astimezone()
         signalchats.save_config({"b": {"id": "gB", "name": "B", "added": "x", "retention_days": 30}})
         f = store.store_dir() / "files/techarena/a.jpg"
@@ -647,7 +647,7 @@ class MaintenanceReviewTest(CompactCase):
             store.request_purge("gT", "techarena")
 
     def test_purge_removes_copies_under_any_alias_and_archives(self):
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         signalchats.save_config({"techarena": {"id": "gT", "name": "t", "added": "x"}})
         f = store.store_dir() / "files/staryalias/a.jpg"
         f.parent.mkdir(parents=True)
@@ -666,7 +666,7 @@ class MaintenanceReviewTest(CompactCase):
     def test_files_unlinked_only_after_rewrite(self):
         from datetime import datetime, timedelta
 
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         now = datetime(2026, 11, 16, 12, 0).astimezone()
         signalchats.save_config({"techarena": {"id": "gT", "name": "t", "added": "x", "retention_days": 1}})
         f = store.store_dir() / "files/techarena/a.jpg"
@@ -693,7 +693,7 @@ class MaintenanceReviewTest(CompactCase):
         self.assertEqual(next(store.iter_events())["key"], "gT:stary-autor:5000")
 
     def test_summarize_survives_bad_zip_and_writes_atomically(self):
-        from houselib import signalchats
+        from houselib.signal import chats as signalchats
         signalchats.save_config({"techarena": {"id": "gT", "name": "t", "added": "x"}})
         folder = store.store_dir() / "archive"
         folder.mkdir()

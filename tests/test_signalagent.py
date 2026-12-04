@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime
 
 from houselib import signalagent as agent
-from houselib import signalparse
+from houselib.signal import parse as signalparse
 from tests import helpers  # noqa: F401  (never the real Signal account)
 from tests import signal_fixtures as fx
 
@@ -126,7 +126,7 @@ class RouteTest(unittest.TestCase):
         return path
 
     def chats(self, *contests):
-        from houselib.signalchats import Chat
+        from houselib.signal.chats import Chat
         return {"self": Chat("self", "self", "n", "zawsze"),
                 fx.GID: Chat(fx.GID, "team", "Team", "konkurs x", tuple(contests))}
 
@@ -279,7 +279,7 @@ class LaunchTest(JobStoreCase):
 
     def setUp(self):
         super().setUp()
-        from houselib import signalstore
+        from houselib.signal import store as signalstore
         from tests.helpers import git
         self.repo.mkdir()
         git(self.repo, "init", "-q", "-b", "main")
@@ -311,7 +311,7 @@ class LaunchTest(JobStoreCase):
         self.assertEqual(git(wt, "status", "--porcelain"), "")  # .house-job is excluded from git
 
     def _prepare_with_names(self, names):
-        from houselib import signalstore
+        from houselib.signal import store as signalstore
         files = []
         for i, name in enumerate(names):
             f = self.tmp / f"att{i}.bin"
@@ -467,7 +467,7 @@ class FakeAgentSig:
         self.account, self.sent, self.fail, self.ts = fx.OWN, [], fail, 7_000_000_000_000
 
     def send(self, text, group_id=None, *, attachments=(), quote=None, meta=None):
-        from houselib import signalstore
+        from houselib.signal import store as signalstore
         self.ts += 1
         ts = None if self.fail else self.ts
         self.sent.append({"text": text, "group": group_id, "quote": quote, "files": list(attachments),
@@ -511,7 +511,7 @@ class TickTest(JobStoreCase):
         super().setUp()
         from unittest import mock
 
-        from houselib.signalchats import Chat
+        from houselib.signal.chats import Chat
         from tests.helpers import git
         self.repo.mkdir()
         git(self.repo, "init", "-q", "-b", "main")
@@ -520,7 +520,7 @@ class TickTest(JobStoreCase):
         git(self.repo, "commit", "-q", "--allow-empty", "-m", "base")
         self.chats = {"self": Chat("self", "self", "n", "zawsze"),
                       fx.GID: Chat(fx.GID, "techarena", "t", "signal.toml")}
-        self.patches = [mock.patch("houselib.signalchats.allowed", return_value=self.chats),
+        self.patches = [mock.patch("houselib.signal.chats.allowed", return_value=self.chats),
                         mock.patch("houselib.HOUSE_ROOT", self.repo)]
         for p in self.patches:
             p.start()
@@ -533,7 +533,7 @@ class TickTest(JobStoreCase):
         super().tearDown()
 
     def add(self, obj):
-        from houselib import signalstore
+        from houselib.signal import store as signalstore
         obj["envelope"]["serverReceivedTimestamp"] = int(datetime.now().timestamp() * 1000)  # fixtures are from 1970
         e, _ = signalparse.extract(obj, fx.OWN, {"self": "self", fx.GID: "techarena"}, now=NOW)
         signalstore.append(e)
@@ -771,7 +771,7 @@ class CommandTest(TickTest):
             f.write(json.dumps({"at": at, "rows": [{"team": t, "score": v} for t, v in rows]}) + "\n")
 
     def lb_chat(self, *contests):
-        from houselib.signalchats import Chat
+        from houselib.signal.chats import Chat
         self.chats[fx.GID] = Chat(fx.GID, "fr", "Team", "konkurs fr", tuple(contests))
 
     def test_lb_first_then_sentences_quote_previous(self):
@@ -819,7 +819,7 @@ class AgentCliTest(TickTest):
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
                 mock.patch("houselib.signalcli._tty", return_value=tty), \
                 mock.patch("houselib.signalcli._ask", return_value="t"), \
-                mock.patch("houselib.signal.from_config", return_value=self.sig), \
+                mock.patch("houselib.signal.client.from_config", return_value=self.sig), \
                 mock.patch("houselib.signalagent.subprocess.run", self.sd):
             code = cli.main(["signal", "agent", *argv])
         return code, out.getvalue(), err.getvalue()
@@ -935,7 +935,8 @@ class HostDoctorTest(JobStoreCase):
     def test_agent_host_never_seen_warns(self):
         lines = self.lines('agent_host = "dmo"\n')
         self.assertTrue(any(line.startswith("! S7: agent_host dmo") for line in lines), lines)
-        from houselib import signalparse, signalstore
+        from houselib.signal import parse as signalparse
+        from houselib.signal import store as signalstore
         e, _ = signalparse.extract(fx.self_note(int(datetime.now().timestamp() * 1000), "🤖 [house@dmo] hej"),
                                    fx.OWN, {"self": "self"}, now=NOW)
         signalstore.append(e)
@@ -1110,7 +1111,7 @@ class SecurityReviewTest(TickTest):
         self.assertFalse(self.store.get(job.id).reply_pending)
 
     def test_progress_line_quotes_untrusted_text(self):
-        from houselib.signalchats import Chat
+        from houselib.signal.chats import Chat
         contest = self.tmp / "c"
         (contest / ".house").mkdir(parents=True)
         self.chats[fx.GID] = Chat(fx.GID, "c", "C", "konkurs c", (contest,))

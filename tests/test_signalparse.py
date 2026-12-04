@@ -1,8 +1,8 @@
-"""`houselib.signalparse`: one signal-cli envelope → one store event, privacy filter before anything is kept."""
+"""`houselib.signal.parse`: one signal-cli envelope → one store event, privacy filter before anything is kept."""
 import unittest
 from datetime import datetime
 
-from houselib import signalparse
+from houselib.signal import parse as signalparse
 from tests import helpers  # noqa: F401  (never the real Signal account)
 from tests import signal_fixtures as fx
 
