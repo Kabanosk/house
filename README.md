@@ -76,7 +76,7 @@ Szczegóły i plan podziału `houselib/` na pakiety: [`architecture.md`](docs/mo
 ## Testy
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -t . -v
 ```
 
 ## Projekt i historia

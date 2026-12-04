@@ -1,7 +1,8 @@
 # Tooling configuration only; houselib is not an installable package (stdlib only, run from the repo root).
 #
-# Tests (until the layout refactor's T11 changes the command to add `-t .`):
-#   python3 -m unittest discover -s tests -q
+# Tests (run from the repo root; `-t .` is required: tests/ has sub-packages such as tests/signal/, which without it
+# would import as top-level `signal` and shadow the standard library):
+#   python3 -m unittest discover -s tests -t . -q
 # Lint:
 #   ruff check houselib bin tests
 #

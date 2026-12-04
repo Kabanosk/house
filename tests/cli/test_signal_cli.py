@@ -43,7 +43,7 @@ class PullMigrateTest(CliCase):
 
     def test_pull_reports_counts(self):
         from tests import signal_fixtures as fx
-        from tests.test_signalstore import FakeSig
+        from tests.signal.test_signalstore import FakeSig
         sig = FakeSig([fx.self_note(100, "a"), fx.dm(101, "b")])
         with mock.patch("houselib.signal.client.from_config", return_value=sig):
             code, out, _ = self.run_cli("pull", "--timeout", "5")
@@ -368,7 +368,7 @@ class ReadShowTest(CliCase):
         super().setUp()
         from houselib.signal import chats as signalchats
         signalchats.save_config({"techarena": {"id": "gT", "name": "techarena_claude", "added": "x"}})
-        from tests.test_signalread import sample
+        from tests.signal.test_signalread import sample
         self.events = sample()
         for e in self.events:
             signalstore.append(e)
@@ -438,7 +438,7 @@ class ReadShowTest(CliCase):
         self.assertEqual(self.run_cli("show", "123", "--offline")[0], 2)
 
     def test_show_ambiguous(self):
-        from tests.test_signalread import msg
+        from tests.signal.test_signalread import msg
         e = dict(self.events[2])
         e.update(key=f"self:u-x:{e['ts']}", chat="self", sender={"name": "Inny", "number": "+1", "uuid": "u-x"})
         signalstore.append(e)
@@ -461,7 +461,7 @@ class UnreadStatusTest(CliCase):
         signalchats.save_config({"techarena": {"id": "gT", "name": "techarena_claude", "added": "x"}})
         from datetime import datetime, timedelta
 
-        from tests.test_signalread import msg
+        from tests.signal.test_signalread import msg
         now = datetime.now().astimezone()
         for i in range(3):
             signalstore.append(msg(now - timedelta(minutes=10 - i), f"m{i}"))
@@ -548,7 +548,7 @@ class MaintenanceCliTest(CliCase):
         self.assertIn("Signal", err)
 
     def test_pull_maintenance_compacts_once_a_day(self):
-        from tests.test_signalstore import FakeSig
+        from tests.signal.test_signalstore import FakeSig
         with mock.patch("houselib.signal.client.from_config", return_value=FakeSig([])), \
                 mock.patch("houselib.signal.store.compact", return_value={"events": 0, "scrubbed": 0, "purged": 0,
                                                                          "bad_lines": 0}) as compact:
@@ -599,7 +599,7 @@ class ArchiveCliTest(CliCase):
         self.assertIn("techarena-claude-20261116-20261116.md", out)
 
     def test_maintenance_summarizes_new_archives(self):
-        from tests.test_signalstore import FakeSig
+        from tests.signal.test_signalstore import FakeSig
         with mock.patch("houselib.signal.client.from_config", return_value=FakeSig([])), \
                 mock.patch("houselib.signal.store.compact",
                            return_value={"events": 1, "scrubbed": 0, "purged": 0, "bad_lines": 0,

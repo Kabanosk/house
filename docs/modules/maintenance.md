@@ -35,5 +35,9 @@ Plan: [`docs/superpowers/plans/2026-11-13-context-and-manifest.md`](../superpowe
 ## Testy
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -t . -v
 ```
+
+Z korzenia repo i z `-t .`: testy leżą w podkatalogach lustrzanych do pakietów `houselib/`, a bez `-t .` pakiet
+`tests/signal/` zasłoniłby bibliotekę standardową `signal`. Jeden moduł: `python3 -m unittest tests.signal.test_signalstore -v`.
+Ten sam opis jest w komentarzu `pyproject.toml`.

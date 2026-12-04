@@ -8,7 +8,7 @@ from houselib.common.fm import parse_frontmatter
 from houselib.toolchain import scaffold
 from houselib.workflow import checks, epic, merge
 from tests.helpers import FAKE_TOOLS, git, make_root
-from tests.test_merge import CALC_OK, TEST_CALC
+from tests.workflow.test_merge import CALC_OK, TEST_CALC
 
 
 def task_file(tid: str, epic_key: str | None, status: str = "review") -> str:

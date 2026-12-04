@@ -15,7 +15,7 @@ from houselib.signal import store as signalstore
 from houselib.toolchain import adapters, scaffold
 from tests import signal_fixtures as fx
 from tests.helpers import FAKE_TOOLS, git, make_root
-from tests.test_signalstore import FakeSig
+from tests.signal.test_signalstore import FakeSig
 
 
 def now_ts(minutes_ago: float = 0) -> int:

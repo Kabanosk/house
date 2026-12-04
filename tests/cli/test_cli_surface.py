@@ -1,7 +1,7 @@
 """R2: `house --help` and the --help of every (sub)command stay byte-identical across the layout refactor.
 
-Regenerate the snapshot deliberately with `UPDATE_SNAPSHOT=1 python3 -m unittest tests.test_cli_surface`
-(or `... discover -s tests -p test_cli_surface.py`)."""
+Regenerate the snapshot deliberately with `UPDATE_SNAPSHOT=1 python3 -m unittest tests.cli.test_cli_surface`
+(or `... discover -s tests -t . -p test_cli_surface.py`)."""
 import argparse
 import json
 import os
@@ -11,7 +11,7 @@ from unittest import mock
 from houselib import cli
 from tests import helpers  # noqa: F401  (sets the test environment before houselib is imported)
 
-SNAPSHOT = os.path.join(os.path.dirname(__file__), "data", "cli_surface.json")
+SNAPSHOT = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "cli_surface.json")
 
 
 def _walk(parser: argparse.ArgumentParser, path: str, out: dict[str, str]) -> None:
