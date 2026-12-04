@@ -29,6 +29,7 @@ from pathlib import Path
 
 from . import notify, questions, registry
 from . import spec as specmod
+from .common.paths import data_dir
 
 # Typed answers need the colon (`Q-007: B`, `fr Q7: B`): ordinary group chat ("q1 wyniki ok") is not an answer.
 ANSWER_RE = re.compile(r"^\s*(?:(?P<alias>[A-Za-z0-9][A-Za-z0-9-]*)\s+)?Q-?0*(?P<num>\d{1,4})\s*:\s*"
@@ -296,7 +297,7 @@ def process(contests: list[Path], sig, scope: list[Path] | None = None, *, timeo
     if sig is None:
         return []
     scope_set = {Path(c).resolve() for c in (scope if scope is not None else contests)}
-    lock = (notify.data_dir() / "inbox.lock").open("w")
+    lock = (data_dir() / "inbox.lock").open("w")
     try:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

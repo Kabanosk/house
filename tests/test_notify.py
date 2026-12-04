@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from houselib import notify, questions
+from houselib.common.paths import data_dir
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
 QS = ("# Q\n\n## Q-001 [open] Które zgłoszenie finalne?\n- **Opcje:** A) lgbm B) ensemble\n"
@@ -60,7 +61,7 @@ class NotifyTest(unittest.TestCase):
         self.assertEqual(warnings, [])
         self.assertEqual([(g, m["contest"]) for (g, _), m in zip(sig.sent, sig.meta, strict=True)],
                          [(None, "fr-contest"), ("g1", "fr-contest")])
-        self.assertEqual(json.loads((notify.data_dir() / "groups.json").read_text()), {"Huawei Poland": "g1"})
+        self.assertEqual(json.loads((data_dir() / "groups.json").read_text()), {"Huawei Poland": "g1"})
 
     def test_notify_meta(self):
         self.spec('notify:\n  alias: fr\n  signal_group: "Team"\n')

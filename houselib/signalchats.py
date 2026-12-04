@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import notify, signalhost
+from .common.paths import data_dir
 
 SELF = "self"
 RESERVED = {"self", "all"}
@@ -47,7 +48,7 @@ def _group_id(sig, name: str) -> str | None:
     if sig is not None:
         return notify.resolve_group(sig, name)[0]
     try:
-        cache = json.loads((notify.data_dir() / "groups.json").read_text())
+        cache = json.loads((data_dir() / "groups.json").read_text())
     except (OSError, ValueError):
         return None
     return cache.get(name) if isinstance(cache, dict) else None

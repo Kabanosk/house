@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 from houselib import inbox, notify, signalstore
+from houselib.common.paths import data_dir
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
 OWN = "+48111"
@@ -148,7 +149,7 @@ class InboxTest(InboxCase):
     def test_private_chats_dropped_and_not_stored(self):
         self.run_inbox([dm(300, "Q-001: A"), group_msg(301, "Q-001: A", "gOther")])
         self.assertIn("[open] Finalne", self.qtext(self.fr))
-        blobs = [p.read_bytes() for p in notify.data_dir().rglob("*") if p.is_file()]
+        blobs = [p.read_bytes() for p in data_dir().rglob("*") if p.is_file()]
         self.assertFalse(any(b"Friend" in b or b"gOther" in b for b in blobs))
 
     def test_group_chatter_is_not_an_answer(self):
@@ -220,11 +221,11 @@ class InboxTest(InboxCase):
 
     def test_old_inbox_file_is_migrated_and_answered(self):
         self.sent_question(self.fr, "Q-001", 100)
-        (notify.data_dir() / "inbox.jsonl").write_text(json.dumps(
+        (data_dir() / "inbox.jsonl").write_text(json.dumps(
             {"ts": 150, "chat": "self", "sender": "Wojciech Fiołka", "text": "B", "quote_ts": 100}) + "\n")
         self.run_inbox([])
         self.assertIn("- **Odpowiedź:** B (Wojciech Fiołka, Signal)", self.qtext(self.fr))
-        self.assertFalse((notify.data_dir() / "inbox.jsonl").exists())
+        self.assertFalse((data_dir() / "inbox.jsonl").exists())
 
     def test_ended_contest_skipped(self):
         old = self.contest(Path(self._tmp.name) / "old", "fr", "Team", end="2020-01-01")
@@ -292,7 +293,7 @@ class InboxTest(InboxCase):
 
     def test_concurrent_run_is_skipped(self):
         import fcntl
-        with (notify.data_dir() / "inbox.lock").open("w") as f:
+        with (data_dir() / "inbox.lock").open("w") as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             sig = FakeSignal([self_reply(200, "Q-001: B")], self.groups)
             self.assertEqual(inbox.process([self.fr], sig), ["another `house inbox` is running; skipped"])

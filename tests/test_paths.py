@@ -21,6 +21,26 @@ class PathsTest(unittest.TestCase):
         self.assertEqual([str(p.name) for p in (HOUSE_ROOT / "houselib").rglob("*.py")
                           if "CODE_ROOT" in p.read_text()], [])
 
+    def test_secrets_moved_not_copied(self):
+        from houselib import export, guard, signalagent
+        from houselib.common import secrets
+        self.assertTrue(any(r.search("sk_live_" + "a" * 24) for r in secrets.SECRET_RES))
+        self.assertIs(export.has_secret, secrets.has_secret)
+        self.assertIs(guard.SECRET_RES, secrets.SECRET_RES)
+        self.assertFalse(hasattr(export, "SECRET_RES"))  # moved, not copied
+        self.assertTrue(hasattr(signalagent, "HOUSE_ROOT"))
+
+    def test_data_dir_honours_env(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        from houselib.common.paths import data_dir
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"HOUSE_DATA_DIR": f"{d}/x/y"}):
+            self.assertEqual(data_dir(), Path(d) / "x" / "y")
+            self.assertTrue((Path(d) / "x" / "y").is_dir())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -626,7 +626,7 @@ DAILY_ALARM_USD = None  # Q5: subscription; spend is only recorded (estimate) fo
 
 
 def _redact(text: str) -> str:
-    from .export import SECRET_RES
+    from .common.secrets import SECRET_RES
     for r in SECRET_RES:
         text = r.sub("[REDACTED]", text)
     return text.replace(str(Path.home()), "~")
@@ -672,7 +672,7 @@ def build_reply(job: Job, wt: Path) -> tuple[str, list[Path], list[str]]:
     Returns:
         (text, files to attach — copies under the job dir, notes about what was left out).
     """
-    from .export import has_secret
+    from .common.secrets import has_secret
     root = wt.resolve()
     jd, out = wt / ".house-job", wt / ".house-job" / "out"
     files: list[Path] = []

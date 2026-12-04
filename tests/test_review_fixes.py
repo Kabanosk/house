@@ -4,7 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from houselib import HOUSE_ROOT, adapters, cli, export, scaffold
+from houselib import HOUSE_ROOT, adapters, cli, scaffold
+from houselib.common import secrets
 from houselib.fm import parse_frontmatter
 from tests.helpers import FAKE_TOOLS, git, make_root
 
@@ -140,11 +141,11 @@ class SecretPatternsTest(unittest.TestCase):  # I7
                    "xoxb-" + "1" * 12 + "-abcdefabcdef", 'API_KEY = "' + "e" * 20 + '"',
                    "secret: '" + "f" * 18 + "'"]
         for s in samples:
-            self.assertTrue(any(r.search(s) for r in export.SECRET_RES), s)
+            self.assertTrue(any(r.search(s) for r in secrets.SECRET_RES), s)
 
     def test_example_env_not_flagged(self):
         for s in ["XAI_API_KEY=", 'API_KEY = "<your key>"', "token: null"]:
-            self.assertFalse(any(r.search(s) for r in export.SECRET_RES), s)
+            self.assertFalse(any(r.search(s) for r in secrets.SECRET_RES), s)
 
 
 if __name__ == "__main__":

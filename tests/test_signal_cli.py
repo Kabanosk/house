@@ -50,8 +50,8 @@ class PullMigrateTest(CliCase):
         self.assertIn("odebrano 1, odrzucono 1 (spoza dozwolonych)", out)
 
     def test_migrate_command(self):
-        from houselib import notify
-        (notify.data_dir() / "inbox.jsonl").write_text('{"ts": 1, "chat": "self", "sender": "W", "text": "x"}\n')
+        from houselib.common.paths import data_dir
+        (data_dir() / "inbox.jsonl").write_text('{"ts": 1, "chat": "self", "sender": "W", "text": "x"}\n')
         code, out, _ = self.run_cli("migrate")
         self.assertEqual(code, 0)
         self.assertEqual(len(list(signalstore.iter_events())), 1)
@@ -505,8 +505,8 @@ class UnreadStatusTest(CliCase):
 
 class AutoMigrateTest(CliCase):
     def test_reading_command_migrates_first(self):
-        from houselib import notify
-        (notify.data_dir() / "inbox.jsonl").write_text(
+        from houselib.common.paths import data_dir
+        (data_dir() / "inbox.jsonl").write_text(
             '{"ts": 1794572848072, "chat": "self", "sender": "W", "text": "stara"}\n')
         with mock.patch("houselib.signal.from_config", return_value=None):
             code, out, err = self.run_cli("read", "self", "--offline")

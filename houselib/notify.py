@@ -18,24 +18,13 @@ Agents normally just add an `open` entry to QUESTIONS.md and let the hook send i
 * Nothing here raises when Signal is off or unreachable; check the returned lists instead.
 """
 import json
-import os
 from datetime import datetime
 from pathlib import Path
 
 from . import questions, registry, signalhost
 from . import spec as specmod
+from .common.paths import data_dir
 from .signal import from_config
-
-
-def data_dir() -> Path:
-    """Return the per-user state directory for house (inbox, sent log, caches), creating it if missing.
-
-    Returns:
-        $HOUSE_DATA_DIR if set, else ~/.local/share/house.
-    """
-    d = Path(os.environ.get("HOUSE_DATA_DIR") or Path.home() / ".local/share/house")
-    d.mkdir(parents=True, exist_ok=True)
-    return d
 
 
 def _notify_spec(contest: Path) -> dict:

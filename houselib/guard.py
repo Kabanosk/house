@@ -25,7 +25,7 @@ import subprocess
 from pathlib import Path
 
 from . import spec as specmod
-from .export import SECRET_RES
+from .common.secrets import SECRET_RES
 from .fm import parse_frontmatter
 
 CONTROL = {"&&", "||", ";", "|", "&", ";;"}

@@ -34,7 +34,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import notify, signalparse
+from . import signalparse
+from .common.paths import data_dir
 
 LOCK_TIMEOUT = 5.0
 MESSAGES = "messages.jsonl"
@@ -44,7 +45,7 @@ PENDING = "pending.jsonl"
 
 def store_dir() -> Path:
     """Return the store directory `<data dir>/signal`, creating it with mode 0700."""
-    d = notify.data_dir() / "signal"
+    d = data_dir() / "signal"
     d.mkdir(parents=True, exist_ok=True)
     d.chmod(0o700)
     return d
@@ -521,7 +522,7 @@ def _inbox_lock(take: bool):
     if not take:
         yield True
         return
-    fd = os.open(notify.data_dir() / "inbox.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    fd = os.open(data_dir() / "inbox.lock", os.O_RDWR | os.O_CREAT, 0o600)
     deadline, held = time.monotonic() + LOCK_TIMEOUT, False
     try:
         while True:
@@ -558,7 +559,7 @@ def migrate(now: datetime | None = None, inbox_locked: bool = False) -> list[str
         Log lines (Polish), one per migrated file; [] when there was nothing to migrate.
     """
     now = now or datetime.now()
-    data = notify.data_dir()
+    data = data_dir()
     if not any((data / name).exists() for name in OLD_FILES):
         return []
     log = []
@@ -622,7 +623,7 @@ def migrate(now: datetime | None = None, inbox_locked: bool = False) -> list[str
 
 def ensure_migrated(inbox_locked: bool = False) -> list[str]:
     """Run `migrate` when any P3 file is present in the data dir; [] otherwise (cheap: three `exists` calls)."""
-    data = notify.data_dir()
+    data = data_dir()
     return migrate(inbox_locked=inbox_locked) if any((data / name).exists() for name in OLD_FILES) else []
 
 

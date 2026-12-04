@@ -257,8 +257,8 @@ SELF_LINES = [
 
 class MigrateTest(StoreCase):
     def write_old(self, lines=SELF_LINES, done=(100,), sent=True):
-        from houselib import notify
-        d = notify.data_dir()
+        from houselib.common.paths import data_dir
+        d = data_dir()
         (d / "inbox.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines))
         (d / "inbox_done.json").write_text(json.dumps(list(done)) + "\n")
         if sent:
@@ -379,8 +379,8 @@ class ReviewFixesTest(StoreCase):
         self.assertEqual(store.append(ev(3)), 3)
 
     def test_migrate_waits_for_inbox_lock(self):
-        from houselib import notify
-        d = notify.data_dir()
+        from houselib.common.paths import data_dir
+        d = data_dir()
         (d / "inbox.jsonl").write_text('{"ts": 1, "chat": "self", "sender": "W", "text": "x"}\n')
         with (d / "inbox.lock").open("w") as f, mock.patch.object(store, "LOCK_TIMEOUT", 0.1):
             fcntl.flock(f, fcntl.LOCK_EX)

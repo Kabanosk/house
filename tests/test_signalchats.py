@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from houselib import notify, signalchats
+from houselib import signalchats
+from houselib.common.paths import data_dir
 from tests import helpers  # noqa: F401  (never the real Signal account)
 
 
@@ -30,7 +31,7 @@ class ChatsCase(unittest.TestCase):
         return path
 
     def cache(self, **groups):
-        (notify.data_dir() / "groups.json").write_text(json.dumps(groups))
+        (data_dir() / "groups.json").write_text(json.dumps(groups))
 
 
 class AllowedTest(ChatsCase):
