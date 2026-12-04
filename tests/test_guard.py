@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from houselib import checks, guard, scaffold
+from houselib.guard import gitpaths
 from tests.helpers import FAKE_TOOLS, git, make_root
 
 TASK = ("---\nid: T001\ntitle: x\nstatus: todo\nowner: null\nbranch: task/T001-x\ndepends_on: []\n"
@@ -237,7 +238,7 @@ class GuardTest(unittest.TestCase):
 
     def test_rename_in_status(self):
         git(self.wt, "mv", "test_a.py", "test_b.py")
-        paths = [p for _, p in guard._status(self.wt)]
+        paths = [p for _, p in gitpaths._status(self.wt)]
         self.assertIn("test_b.py", paths)
         self.assertTrue(all(not p.startswith("t_a") for p in paths), paths)
 

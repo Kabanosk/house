@@ -11,7 +11,7 @@ from pathlib import Path
 from houselib import HOUSE_ROOT
 from tests import helpers  # noqa: F401  (sets the test environment before houselib is imported)
 
-LAYERS: dict[str, int] = {"common": 0, "contest": 1, "signal": 2, "bridge": 3}
+LAYERS: dict[str, int] = {"common": 0, "contest": 1, "signal": 2, "guard": 2, "bridge": 3}
 
 # The only edge allowed between two packages of the same layer (spec §5): agent.jobs answers `/lb` with the
 # leaderboard. An entry whose edge no longer exists fails the test.
@@ -113,6 +113,17 @@ class LayersTest(unittest.TestCase):
                 self.assertTrue(hasattr(getattr(mod, name), "SIGTERM"), f"{module}.{name} is not the stdlib signal")
             checked += 1
         self.assertGreaterEqual(checked, 5)
+
+    def test_guard_public_api(self):
+        """R5 exception (spec §6.3): `guard/__init__.py` exports exactly the public rules API, nothing else."""
+        from houselib import guard
+        self.assertEqual(sorted(guard.__all__), sorted([
+            "contest_root", "repo_relative", "check_edit", "check_bash", "check_signal", "check_job",
+            "protected_paths", "scorer_files", "protected_violation", "looks_secret", "diff_violations",
+            "frozen_tampering"]))
+        public = {n for n in vars(guard) if not n.startswith("_")}
+        submodules = {"diff", "gitpaths", "rules", "shell", "signal_rules"}
+        self.assertEqual(public - submodules, set(guard.__all__))
 
 
 if __name__ == "__main__":

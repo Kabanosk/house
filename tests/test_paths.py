@@ -22,11 +22,12 @@ class PathsTest(unittest.TestCase):
                           if "CODE_ROOT" in p.read_text()], [])
 
     def test_secrets_moved_not_copied(self):
-        from houselib import export, guard, signalagent
+        from houselib import export, signalagent
         from houselib.common import secrets
+        from houselib.guard import rules
         self.assertTrue(any(r.search("sk_live_" + "a" * 24) for r in secrets.SECRET_RES))
         self.assertIs(export.has_secret, secrets.has_secret)
-        self.assertIs(guard.SECRET_RES, secrets.SECRET_RES)
+        self.assertIs(rules.SECRET_RES, secrets.SECRET_RES)
         self.assertFalse(hasattr(export, "SECRET_RES"))  # moved, not copied
         self.assertTrue(hasattr(signalagent, "HOUSE_ROOT"))
 

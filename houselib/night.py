@@ -33,6 +33,7 @@ from pathlib import Path
 from . import HOUSE_ROOT, checks, guard, merge
 from .common.fm import parse_frontmatter, set_fields
 from .contest import spec as specmod
+from .guard import gitpaths, rules
 
 MIN_FREE_GB, WARN_FREE_GB = 5, 10
 MAX_ATTEMPTS, MAX_CONSECUTIVE_FAILURES = 3, 5
@@ -602,8 +603,8 @@ def _commit_leftovers(wt: Path, tid: str, contest: Path) -> list[str]:
     """
     protected = guard.protected_paths(contest)
     keep, skipped = [], []
-    for _, rel in guard._status(wt):
-        risky = rel.startswith(".house/") or rel in protected or guard._secret_file(wt / rel)
+    for _, rel in gitpaths._status(wt):
+        risky = rel.startswith(".house/") or rel in protected or rules._secret_file(wt / rel)
         (skipped if risky else keep).append(rel)
     if keep:
         _git(wt, "add", "-A", "--", *keep)
