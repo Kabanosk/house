@@ -22,7 +22,7 @@ class CheckCliTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = make_root(Path(self._tmp.name))
         self.c = scaffold.new_contest("c1", None, root=self.root, detect=lambda: FAKE_TOOLS)
-        self.patch = mock.patch.object(cli, "HOUSE_ROOT", self.root)
+        self.patch = mock.patch.object(cli.base, "HOUSE_ROOT", self.root)
         self.patch.start()
 
     def tearDown(self):

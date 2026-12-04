@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 # --- phase tables (edit per phase) -------------------------------------------------------------------------------
-MOVES: dict[str, str] = {m: f"toolchain.{m}" for m in ("doctor", "setup", "adapters", "scaffold", "context", "repo_settings")}
+MOVES: dict[str, str] = {"signalcli": "cli.signal_cmds"}
 FUNCS: dict[tuple[str, str], str] = {}
 # ------------------------------------------------------------------------------------------------------------------
 

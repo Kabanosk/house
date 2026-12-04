@@ -300,7 +300,7 @@ class CliTest(unittest.TestCase):
         out = json.dumps(board(("A", 0.5)))
         (self.root / "contests/a-2026/.house/spec.yaml").write_text(
             f"leaderboard:\n  cmd: \"echo '{out}'\"\n  team: A\n")
-        self.patch = mock.patch.object(cli, "HOUSE_ROOT", self.root)
+        self.patch = mock.patch.object(cli.base, "HOUSE_ROOT", self.root)
         self.patch.start()
         self.cli = cli
 

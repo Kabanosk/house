@@ -9,10 +9,10 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from .bridge.reader import reader_name
-from .signal import chats as signalchats
-from .signal import read as signalread
-from .signal import store as signalstore
+from ..bridge.reader import reader_name
+from ..signal import chats as signalchats
+from ..signal import read as signalread
+from ..signal import store as signalstore
 
 MAX_FILE = 100 * 1024 * 1024
 FORBIDDEN_DIRS = (".ssh", ".config", ".local/share/signal-cli")
@@ -26,7 +26,7 @@ def _usage(msg: str) -> int:
 
 def _client():
     """The configured `Signal` client or None (looked up at call time so tests can patch it)."""
-    from .signal import client as signal
+    from ..signal import client as signal
     return signal.from_config()
 
 
@@ -161,10 +161,10 @@ def cmd_send(args) -> int:
     typed is replaced. Exit 0 sent, 1 Signal not configured or sending failed, 2 bad chat / unknown or ambiguous
     ts / refused file / nothing to send.
     """
-    from . import guard
-    from .bridge import notify
-    from .contest import identity
-    from .signal import host as signalhost
+    from .. import guard
+    from ..bridge import notify
+    from ..contest import identity
+    from ..signal import host as signalhost
     sig = _client()
     try:
         chat = signalchats.resolve(args.chat, sig)
@@ -318,7 +318,7 @@ def cmd_allow(args) -> int:
     config[alias] = {"id": group["id"], "name": name,
                      "added": datetime.now().astimezone().isoformat(timespec="seconds")}
     signalchats.save_config(config)
-    from .agent import jobs as signalagent
+    from ..agent import jobs as signalagent
     members = sig.group_members(group["id"]) if hasattr(sig, "group_members") else []
     if members:
         signalagent.JobStore().set_members(group["id"], members)
@@ -505,8 +505,8 @@ def cmd_agent(args) -> int:
     `off` works for anyone; `image` builds the job container image and starts the proxy (S7.1).
     Exit 0, 1 Signal not configured (tick, members), 2 no terminal / unknown job or chat.
     """
-    from .agent import jobs as signalagent
-    from .toolchain import setup
+    from ..agent import jobs as signalagent
+    from ..toolchain import setup
     store = signalagent.JobStore()
     action = args.action
     if action == "tick":
@@ -515,7 +515,7 @@ def cmd_agent(args) -> int:
         return 0
     if action == "status":
         state = store.state()
-        from .agent import docker as agentdocker
+        from ..agent import docker as agentdocker
         print(f"S7: {'włączony' if store.enabled() else 'wyłączony'} · środowisko: {agentdocker.runtime()} · "
               f"porażki z rzędu: {state.get('failures', 0)} · "
               f"dziś: {float((state.get('spent') or {}).get(f'{datetime.now():%Y-%m-%d}') or 0):.2f} USD")
@@ -571,7 +571,7 @@ def cmd_agent(args) -> int:
                           "`house signal agent token` i wklej go przy pytaniu; ten token unieważnij i wygeneruj nowy")
         import getpass
 
-        from .agent import docker as agentdocker
+        from ..agent import docker as agentdocker
         token = getpass.getpass("Token z `claude setup-token` (subskrypcja; nie zostanie wyświetlony): ").strip()
         if not token:
             print("nic nie zmieniono")
@@ -580,7 +580,7 @@ def cmd_agent(args) -> int:
         print(f"✓ token zapisany ({agentdocker.token_path()}, 0600); kontenery zleceń z niego korzystają")
         return 0
     if action == "image":
-        from .agent import docker as agentdocker
+        from ..agent import docker as agentdocker
         r = agentdocker.build_image()
         if r.returncode != 0:
             print(f"error: budowanie obrazu nie wyszło: {(r.stderr or '').strip()[-400:]}", file=sys.stderr)

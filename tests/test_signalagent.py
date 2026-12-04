@@ -817,8 +817,8 @@ class AgentCliTest(TickTest):
         from houselib import cli
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
-                mock.patch("houselib.signalcli._tty", return_value=tty), \
-                mock.patch("houselib.signalcli._ask", return_value="t"), \
+                mock.patch("houselib.cli.signal_cmds._tty", return_value=tty), \
+                mock.patch("houselib.cli.signal_cmds._ask", return_value="t"), \
                 mock.patch("houselib.signal.client.from_config", return_value=self.sig), \
                 mock.patch("houselib.agent.jobs.subprocess.run", self.sd):
             code = cli.main(["signal", "agent", *argv])

@@ -148,7 +148,7 @@ class SetupSignalHookTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = make_root(Path(d))
             out = io.StringIO()
-            with mock.patch.object(cli, "HOUSE_ROOT", root), mock.patch("houselib.toolchain.setup.install_user_skills") as inst, \
+            with mock.patch.object(cli.base, "HOUSE_ROOT", root), mock.patch("houselib.toolchain.setup.install_user_skills") as inst, \
                     contextlib.redirect_stdout(out):
                 self.assertEqual(cli.main(["setup", "--signal-hook"]), 0)
             inst.assert_not_called()

@@ -252,7 +252,7 @@ class MergeTest(unittest.TestCase):
 
         from houselib import cli
         self.calc_task()
-        with mock.patch.object(cli, "HOUSE_ROOT", self.root), redirect_stdout(io.StringIO()) as out:
+        with mock.patch.object(cli.base, "HOUSE_ROOT", self.root), redirect_stdout(io.StringIO()) as out:
             self.assertEqual(cli.main(["guard", "diff", "c1", "T001"]), 0)
             (self.c / ".worktrees/T001-calc/.env.prod").write_text("K=sk-abcdefghijklmnopqrstuvwxyz0123\n")
             (self.c / ".worktrees/T001-calc/.gitignore").write_text("")
@@ -288,7 +288,7 @@ class MergeTest(unittest.TestCase):
 
         from houselib import cli
         self.calc_task()
-        with mock.patch.object(cli, "HOUSE_ROOT", self.root), redirect_stdout(io.StringIO()) as out:
+        with mock.patch.object(cli.base, "HOUSE_ROOT", self.root), redirect_stdout(io.StringIO()) as out:
             self.assertEqual(cli.main(["merge", "c1", "T001"]), 0)
             self.assertEqual(cli.main(["merge", "c1", "T001"]), 1)  # no branch/worktree any more
         self.assertIn("T001 done", out.getvalue())

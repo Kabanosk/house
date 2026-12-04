@@ -231,14 +231,14 @@ class AllowDenyTest(CliCase):
         super().tearDown()
 
     def tty(self, answer="t"):
-        return mock.patch.multiple("houselib.signalcli", _tty=lambda: True, _ask=lambda prompt: answer)
+        return mock.patch.multiple("houselib.cli.signal_cmds", _tty=lambda: True, _ask=lambda prompt: answer)
 
     def config(self):
         from houselib.signal import chats as signalchats
         return signalchats.load_config()
 
     def test_allow_without_tty_refused(self):
-        with mock.patch("houselib.signalcli._tty", return_value=False):
+        with mock.patch("houselib.cli.signal_cmds._tty", return_value=False):
             code, _, err = self.run_cli("allow", "techarena_claude", "--alias", "techarena")
         self.assertEqual(code, 2)
         self.assertIn("decyzja człowieka", err)
@@ -303,7 +303,7 @@ class AllowDenyTest(CliCase):
     def test_deny_without_tty_refused(self):
         with self.tty():
             self.run_cli("allow", "techarena_claude", "--alias", "techarena")
-        with mock.patch("houselib.signalcli._tty", return_value=False):
+        with mock.patch("houselib.cli.signal_cmds._tty", return_value=False):
             self.assertEqual(self.run_cli("deny", "techarena")[0], 2)
         self.assertIn("techarena", self.config())
 
@@ -349,7 +349,7 @@ class GroupsTest(CliCase):
         self.assertNotIn("Rodzina", out)
 
     def test_groups_all_without_tty_hides_names(self):
-        with mock.patch("houselib.signalcli._tty", return_value=False):
+        with mock.patch("houselib.cli.signal_cmds._tty", return_value=False):
             code, out, _ = self.run_cli("groups", "--all")
         self.assertEqual(code, 0)
         self.assertIn("+ 2 innych grup konta (nazwy tylko w terminalu)", out)
@@ -357,7 +357,7 @@ class GroupsTest(CliCase):
         self.assertNotIn("gP1", out)
 
     def test_groups_all_with_tty_lists_names(self):
-        with mock.patch("houselib.signalcli._tty", return_value=True):
+        with mock.patch("houselib.cli.signal_cmds._tty", return_value=True):
             _, out, _ = self.run_cli("groups", "--all")
         self.assertIn("Rodzina", out)
         self.assertIn("[dozwolona]", out)
@@ -536,7 +536,7 @@ class MaintenanceCliTest(CliCase):
 
     def test_deny_purge(self):
         signalstore.append({"v": 1, "key": "gT:a:1", "kind": "message", "dir": "in", "chat": "gT", "ts": 1})
-        with mock.patch.multiple("houselib.signalcli", _tty=lambda: True, _ask=lambda prompt: "t"):
+        with mock.patch.multiple("houselib.cli.signal_cmds", _tty=lambda: True, _ask=lambda prompt: "t"):
             code, out, _ = self.run_cli("deny", "techarena", "--purge")
         self.assertEqual(code, 0)
         self.assertEqual(list(signalstore.iter_events()), [])
@@ -613,7 +613,7 @@ class ArchiveCliTest(CliCase):
 class MaintenanceCliReviewTest(MaintenanceCliTest):
     def test_deny_purge_reports_when_compact_is_skipped(self):
         signalstore.append({"v": 1, "key": "gT:a:1", "kind": "message", "dir": "in", "chat": "gT", "ts": 1})
-        with mock.patch.multiple("houselib.signalcli", _tty=lambda: True, _ask=lambda prompt: "t"), \
+        with mock.patch.multiple("houselib.cli.signal_cmds", _tty=lambda: True, _ask=lambda prompt: "t"), \
                 mock.patch("houselib.signal.store.compact", return_value={"skipped": "magazyn zajęty"}):
             code, out, _ = self.run_cli("deny", "techarena", "--purge")
         self.assertEqual(code, 1)
@@ -623,7 +623,7 @@ class MaintenanceCliReviewTest(MaintenanceCliTest):
 
     def test_deny_purge_keeps_config_when_store_busy(self):
         from houselib.signal import chats as signalchats
-        with mock.patch.multiple("houselib.signalcli", _tty=lambda: True, _ask=lambda prompt: "t"), \
+        with mock.patch.multiple("houselib.cli.signal_cmds", _tty=lambda: True, _ask=lambda prompt: "t"), \
                 mock.patch("houselib.signal.store.request_purge", side_effect=RuntimeError("magazyn zajęty")):
             code, _, _ = self.run_cli("deny", "techarena", "--purge")
         self.assertEqual(code, 1)
@@ -649,7 +649,7 @@ class AgentOnTest(CliCase):
 
             def group_members(self, gid):
                 return ["u-a"]
-        with mock.patch("houselib.signalcli._tty", return_value=True), \
+        with mock.patch("houselib.cli.signal_cmds._tty", return_value=True), \
                 mock.patch("houselib.signal.client.from_config", return_value=Sig()), \
                 mock.patch("houselib.toolchain.setup.install_signal_timer") as timer:
             self.assertEqual(self.run_cli("agent", "on")[0], 0)
@@ -664,7 +664,7 @@ class AgentOnTest(CliCase):
 
     def test_human_commands_refused_inside_claude_code(self):
         with mock.patch.dict(os.environ, {"CLAUDECODE": "1"}), \
-                mock.patch("houselib.signalcli._tty", return_value=True):
+                mock.patch("houselib.cli.signal_cmds._tty", return_value=True):
             for argv in (("agent", "on"), ("agent", "members", "techarena"), ("allow", "x"), ("deny", "x")):
                 self.assertEqual(self.run_cli(*argv)[0], 2, argv)
 
@@ -672,9 +672,9 @@ class AgentOnTest(CliCase):
 class AgentDockerCliTest(CliCase):
     def test_token_needs_tty_and_is_not_echoed(self):
         from houselib.agent import docker as agentdocker
-        with mock.patch("houselib.signalcli._tty", return_value=False):
+        with mock.patch("houselib.cli.signal_cmds._tty", return_value=False):
             self.assertEqual(self.run_cli("agent", "token")[0], 2)
-        with mock.patch("houselib.signalcli._tty", return_value=True), \
+        with mock.patch("houselib.cli.signal_cmds._tty", return_value=True), \
                 mock.patch("getpass.getpass", return_value="sk-ant-oat01-XYZ"):
             code, out, err = self.run_cli("agent", "token")
         self.assertEqual(code, 0)
@@ -704,7 +704,7 @@ class AgentDockerCliTest(CliCase):
 
 class TokenArgumentTest(CliCase):
     def test_token_given_as_argument_is_refused(self):
-        with mock.patch("houselib.signalcli._tty", return_value=True), \
+        with mock.patch("houselib.cli.signal_cmds._tty", return_value=True), \
                 mock.patch("getpass.getpass", return_value="should-not-be-read") as gp:
             code, out, err = self.run_cli("agent", "token", "sk-ant-oat01-LEAKED")
         self.assertEqual(code, 2)

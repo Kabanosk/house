@@ -437,7 +437,7 @@ class StatusTest(ContestCase):
 class CliTest(ContestCase):
     def setUp(self):
         super().setUp()
-        self.patch = mock.patch.object(cli, "HOUSE_ROOT", self.c.parent.parent)
+        self.patch = mock.patch.object(cli.base, "HOUSE_ROOT", self.c.parent.parent)
         self.patch.start()
 
     def tearDown(self):

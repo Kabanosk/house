@@ -81,9 +81,9 @@ class SetupOutputTest(unittest.TestCase):
         out = io.StringIO()
         with mock.patch.object(setup, "install_user_skills", return_value=[]), \
                 mock.patch.object(setup, "fetch_remotion_skill", return_value=fetched), \
-                mock.patch.object(cli.doctor, "detect", return_value={}), \
-                mock.patch.object(cli.doctor, "summary", return_value=""), redirect_stdout(out):
-            self.assertEqual(cli.cmd_setup(None), 0)
+                mock.patch.object(cli.machine_cmds.doctor, "detect", return_value={}), \
+                mock.patch.object(cli.machine_cmds.doctor, "summary", return_value=""), redirect_stdout(out):
+            self.assertEqual(cli.machine_cmds.cmd_setup(None), 0)
         return out.getvalue()
 
     def test_prints_remotion_license_note_when_installed(self):
