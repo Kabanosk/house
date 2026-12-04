@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 # --- phase tables (edit per phase) -------------------------------------------------------------------------------
-MOVES: dict[str, str] = {"githook": "guard.githook"}
+MOVES: dict[str, str] = {"notify": "bridge.notify", "inbox": "bridge.inbox"}
 FUNCS: dict[tuple[str, str], str] = {}
 # ------------------------------------------------------------------------------------------------------------------
 

@@ -385,7 +385,7 @@ def approval(event: dict, store: JobStore) -> str | None:
     r = event.get("reaction") or {}
     if r.get("remove"):
         return None
-    from .inbox import reaction_answer
+    from .bridge.inbox import reaction_answer
     if reaction_answer(str(r.get("emoji") or "")) != "yes":
         return None
     target = (event.get("target") or {}).get("ts")
@@ -731,7 +731,7 @@ def build_reply(job: Job, wt: Path) -> tuple[str, list[Path], list[str]]:
 # --- dispatch -------------------------------------------------------------------------------------------------------
 
 def _prefix(contest: str | None) -> str:
-    from . import notify
+    from .bridge import notify
     return notify.house_prefix(contest)
 
 

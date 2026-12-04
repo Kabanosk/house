@@ -11,8 +11,9 @@ Agents normally just add an `open` entry to QUESTIONS.md and let the hook send i
   Question messages start with the id and title (`Q-007 Title`) and are written in Polish, like the file.
 * Recipients: the owner's Note to Self always, plus the Signal group named by spec `notify.signal_group`
   (when set and found). A missing or ambiguous group only produces a warning.
-* Files in the data dir (~/.local/share/house, or $HOUSE_DATA_DIR; created on demand, JSON lines chmod 600):
-  `groups.json` (cache: group name → id); the message store lives in `signal/` (see `signalstore`).
+* Files in the data dir (~/.local/share/house, or $HOUSE_DATA_DIR, see `common.paths.data_dir`; created on demand,
+  JSON lines chmod 600): `groups.json` (cache: group name → id, kept by `signal.chats.resolve_group`); the message
+  store lives in `signal/` (see `signal.store`).
 * Per contest, `.house/state.json` records `sent_questions` (question id → ISO time of sending) so a question
   is sent once and `questions.due` can compute half-time reminders.
 * Nothing here raises when Signal is off or unreachable; check the returned lists instead.
@@ -21,11 +22,11 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from .contest import questions
-from .contest.identity import _notify_spec, alias, contest_name
-from .signal import host as signalhost
-from .signal.chats import resolve_group
-from .signal.client import from_config
+from ..contest import questions
+from ..contest.identity import _notify_spec, alias, contest_name
+from ..signal import host as signalhost
+from ..signal.chats import resolve_group
+from ..signal.client import from_config
 
 
 def prefix(contest: Path) -> str:

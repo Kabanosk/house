@@ -26,16 +26,15 @@ from . import (
     exp,
     export,
     guard,
-    inbox,
     merge,
     night,
-    notify,
     repo_settings,
     scaffold,
     setup,
     signalcli,
     yc,
 )
+from .bridge import inbox, notify
 from .contest import manifest, questions, registry
 from .guard import githook
 

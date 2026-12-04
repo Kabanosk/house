@@ -1,4 +1,4 @@
-"""`houselib.notify`: format and send to Note to Self + the contest's group, remember what was sent."""
+"""`houselib.bridge.notify`: format and send to Note to Self + the contest's group, remember what was sent."""
 import json
 import os
 import tempfile
@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from houselib import notify
+from houselib.bridge import notify
 from houselib.common.paths import data_dir
 from houselib.contest import questions
 from tests import helpers  # noqa: F401  (never the real Signal account)

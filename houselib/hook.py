@@ -88,7 +88,7 @@ def post_tool(event: dict) -> str:
     touched = (Path(path).name == "QUESTIONS.md") if path else "QUESTIONS.md" in str(args.get("command", ""))
     if not touched:
         return ""
-    from . import notify
+    from .bridge import notify
     sent = notify.ask_new(contest)
     return f"house: sent {', '.join(sent)} to Signal" if sent else ""
 
@@ -152,7 +152,7 @@ def signal_summary(reader: str, now: datetime | None = None) -> list[str]:
 def _signal_lines(contest: Path | None, cwd: Path) -> list[str]:
     """Receive, apply answers (and deadlines in a contest), then summarise unread messages; fail open."""
     try:
-        from . import inbox
+        from .bridge import inbox
         from .bridge.reader import reader_name
         from .contest import registry
         from .signal.client import from_config

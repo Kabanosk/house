@@ -1,4 +1,4 @@
-"""`houselib.inbox`: answers from Signal (quote-replies, Q-### text), first answer wins, private chats dropped."""
+"""`houselib.bridge.inbox`: answers from Signal (quote-replies, Q-### text), first answer wins, private chats dropped."""
 import json
 import os
 import tempfile
@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from houselib import inbox
+from houselib.bridge import inbox
 from houselib.common.paths import data_dir
 from houselib.contest import identity, registry
 from houselib.signal import store as signalstore

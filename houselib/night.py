@@ -366,7 +366,7 @@ def _ahead(contest: Path, branch: str) -> int:
 def _signal_round(contest: Path) -> None:
     """Process Signal answers and question deadlines for this contest; any error is swallowed."""
     try:
-        from . import inbox
+        from .bridge import inbox
         from .contest import registry
         from .signal.client import from_config
         s = from_config()
@@ -566,7 +566,7 @@ def run_night(contest: Path, hours: float = 8, max_tasks: int | None = None,
         rep.report_path = _write_report(contest, rep, started_at, tampering)
         _commit_paths(contest, [rep.report_path, house / "PROGRESS.md"], "chore(house): night report")
         try:
-            from . import notify
+            from .bridge import notify
             merged = sum(a.outcome == "merged" for a in rep.attempts)
             notify.send(contest, f"🌙 noc: {merged} scalonych, {len(rep.attempts) - merged} nieudanych prób; "
                         f"koniec: {rep.stopped_because}. Raport: {rep.report_path.name}", origin="night")

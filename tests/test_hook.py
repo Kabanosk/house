@@ -109,11 +109,11 @@ class HookTest(unittest.TestCase):
         from houselib import hook
         ev = {"hook_event_name": "PostToolUse", "cwd": str(self.c), "tool_name": "Edit",
               "tool_input": {"file_path": str(self.c / ".house/QUESTIONS.md")}}
-        with mock.patch("houselib.notify.ask_new", return_value=["Q-001"]) as ask:
+        with mock.patch("houselib.bridge.notify.ask_new", return_value=["Q-001"]) as ask:
             self.assertEqual(hook.post_tool(ev), "house: sent Q-001 to Signal")
             ask.assert_called_once()
         ev["tool_input"] = {"file_path": str(self.c / "app.py")}
-        with mock.patch("houselib.notify.ask_new") as ask:
+        with mock.patch("houselib.bridge.notify.ask_new") as ask:
             self.assertEqual(hook.post_tool(ev), "")
             ask.assert_not_called()
 

@@ -161,7 +161,8 @@ def cmd_send(args) -> int:
     typed is replaced. Exit 0 sent, 1 Signal not configured or sending failed, 2 bad chat / unknown or ambiguous
     ts / refused file / nothing to send.
     """
-    from . import guard, notify
+    from . import guard
+    from .bridge import notify
     from .contest import identity
     from .signal import host as signalhost
     sig = _client()

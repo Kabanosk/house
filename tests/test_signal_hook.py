@@ -94,7 +94,7 @@ class SignalHookTest(unittest.TestCase):
             self.assertEqual(self.start(self.root), "")
 
     def test_hook_fail_open(self):
-        with mock.patch("houselib.inbox.process", side_effect=RuntimeError("boom")):
+        with mock.patch("houselib.bridge.inbox.process", side_effect=RuntimeError("boom")):
             self.assertEqual(self.start(self.root).strip(), "signal: pominięto (RuntimeError)")
 
     def test_unrelated_directory_is_silent(self):
