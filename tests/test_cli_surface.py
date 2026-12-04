@@ -8,9 +8,8 @@ import os
 import unittest
 from unittest import mock
 
-import helpers  # noqa: F401  (sets the test environment before houselib is imported)
-
 from houselib import cli
+from tests import helpers  # noqa: F401  (sets the test environment before houselib is imported)
 
 SNAPSHOT = os.path.join(os.path.dirname(__file__), "data", "cli_surface.json")
 

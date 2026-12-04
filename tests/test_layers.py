@@ -8,9 +8,8 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-import helpers  # noqa: F401  (sets the test environment before houselib modules are imported)
-
 from houselib import HOUSE_ROOT
+from tests import helpers  # noqa: F401  (sets the test environment before houselib is imported)
 
 LAYERS: dict[str, int] = {}
 

@@ -2,9 +2,8 @@
 import re
 import unittest
 
-import helpers  # noqa: F401  (sets the test environment before houselib is imported)
-
 from houselib import HOUSE_ROOT
+from tests import helpers  # noqa: F401  (sets the test environment before houselib is imported)
 
 
 class PathsTest(unittest.TestCase):
