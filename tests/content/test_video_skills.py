@@ -76,11 +76,37 @@ class FetchRemotionSkillTest(unittest.TestCase):
         self.assertEqual(len(list(self.installed.parent.glob(f"{SKILL}.bak-*"))), 1)
 
 
+class FetchTasteSkillTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self._tmp.name) / "home"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_clones_into_its_own_cache_and_installs(self):
+        calls = []
+
+        def clone(url, dest):
+            calls.append((url, dest))
+            (dest / "skills/taste-skill/assets").mkdir(parents=True, exist_ok=True)
+            (dest / "skills/taste-skill/SKILL.md").write_text("---\nname: design-taste-frontend\n---\n")
+
+        self.assertEqual(setup.fetch_taste_skill(self.home, clone=clone), "taste-skill")
+        self.assertEqual(calls, [(setup.TASTE_REPO, self.home / ".cache/house/taste-skill")])
+        self.assertTrue((self.home / ".claude/skills/taste-skill/SKILL.md").is_file())
+
+    def test_offline_without_cache_skips_quietly(self):
+        self.assertIsNone(setup.fetch_taste_skill(self.home, clone=offline))
+        self.assertFalse((self.home / ".claude/skills/taste-skill").exists())
+
+
 class SetupOutputTest(unittest.TestCase):
-    def run_setup(self, fetched):
+    def run_setup(self, fetched, taste="taste-skill"):
         out = io.StringIO()
         with mock.patch.object(setup, "install_user_skills", return_value=[]), \
                 mock.patch.object(setup, "fetch_remotion_skill", return_value=fetched), \
+                mock.patch.object(setup, "fetch_taste_skill", return_value=taste), \
                 mock.patch.object(cli.machine_cmds.doctor, "detect", return_value={}), \
                 mock.patch.object(cli.machine_cmds.doctor, "summary", return_value=""), redirect_stdout(out):
             self.assertEqual(cli.machine_cmds.cmd_setup(None), 0)
@@ -93,6 +119,12 @@ class SetupOutputTest(unittest.TestCase):
 
     def test_reports_skip_when_offline(self):
         self.assertIn("skipped", self.run_setup(None))
+
+    def test_taste_skill_line_and_photo_licence_note(self):
+        text = self.run_setup(SKILL)
+        self.assertIn("✓ skill taste-skill", text)
+        self.assertIn("Unsplash", text)
+        self.assertIn("! skill taste-skill skipped", self.run_setup(SKILL, taste=None))
 
     def test_hint_prewarms_remotion_browser(self):
         self.assertIn("npx remotion browser ensure", "\n".join(setup.hints({})))

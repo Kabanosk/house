@@ -19,8 +19,12 @@ class CliCase(unittest.TestCase):
         self.env = mock.patch.dict(os.environ, {"HOUSE_DATA_DIR": str(self.tmp / "data"),
                                                 "HOUSE_SIGNAL_CONFIG": str(self.tmp / "cfg/signal.toml")})
         self.env.start()
+        # the owner's checkout has real contests in contests/; their Signal groups must not leak into these tests
+        self.no_contests = mock.patch("houselib.contest.registry.all_running", return_value=[])
+        self.no_contests.start()
 
     def tearDown(self):
+        self.no_contests.stop()
         self.env.stop()
         self._tmp.cleanup()
 

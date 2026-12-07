@@ -1,7 +1,7 @@
 """`house setup`: make a fresh machine ready (user-level skills + hints for missing tools).
 
 Used by: `house setup` (owner, once per machine, re-run to update). Installs `user-skills/*` into
-`~/.claude/skills`, fetches the Remotion skill (not vendored for licence reasons) and prints exact next steps
+`~/.claude/skills`, fetches the Remotion and Taste skills (not vendored for licence reasons) and prints exact next steps
 for tools that `house doctor` found missing. An installed skill that differs from the shipped one is kept as
 `<name>.bak-<timestamp>`; nothing outside `~/.claude/skills` and `~/.cache/house` is written.
 """
@@ -72,6 +72,33 @@ def _git_clone_or_pull(url: str, dest: Path) -> None:
         raise RuntimeError(r.stderr.strip() or f"{cmd[1]} failed")
 
 
+TASTE_REPO = "https://github.com/Leonxlnx/taste-skill"
+TASTE_SKILL = "taste-skill"
+TASTE_LICENSE_NOTE = ("the skill's code is MIT, its stock photographs are not: Unsplash License and Wikimedia Commons "
+                      "licences (see assets/photos/photos.json); credit Commons photos where their licence asks.")
+
+
+def _fetch_skill(repo: str, cache_name: str, name: str, home: Path | None,
+                 clone: Callable[[str, Path], None]) -> str | None:
+    """Clone or update `repo` into ~/.cache/house/<cache_name> and install its `skills/<name>` into ~/.claude/skills.
+
+    Offline, falls back to the cached clone. Returns `name`, or None when there is no clone and no cache.
+    """
+    home = home or Path.home()
+    cache = home / ".cache/house" / cache_name
+    try:
+        clone(repo, cache)
+    except (RuntimeError, OSError, subprocess.SubprocessError):
+        pass  # offline: use the cached copy if there is one
+    src = cache / "skills" / name
+    if not (src / "SKILL.md").is_file():
+        return None
+    dst_root = home / ".claude/skills"
+    dst_root.mkdir(parents=True, exist_ok=True)
+    _install_skill(src, dst_root)
+    return name
+
+
 def fetch_remotion_skill(home: Path | None = None,
                          clone: Callable[[str, Path], None] = _git_clone_or_pull) -> str | None:
     """Fetch remotion-best-practices into ~/.claude/skills (not vendored: its repo has no licence to redistribute).
@@ -85,19 +112,25 @@ def fetch_remotion_skill(home: Path | None = None,
     Returns:
         The skill name `remotion-best-practices`, or None when there is no clone and no cache.
     """
-    home = home or Path.home()
-    cache = home / ".cache/house/remotion-skills"
-    try:
-        clone(REMOTION_REPO, cache)
-    except (RuntimeError, OSError, subprocess.SubprocessError):
-        pass  # offline: use the cached copy if there is one
-    src = cache / "skills" / REMOTION_SKILL
-    if not (src / "SKILL.md").is_file():
-        return None
-    dst_root = home / ".claude/skills"
-    dst_root.mkdir(parents=True, exist_ok=True)
-    _install_skill(src, dst_root)
-    return REMOTION_SKILL
+    return _fetch_skill(REMOTION_REPO, "remotion-skills", REMOTION_SKILL, home, clone)
+
+
+def fetch_taste_skill(home: Path | None = None,
+                      clone: Callable[[str, Path], None] = _git_clone_or_pull) -> str | None:
+    """Fetch taste-skill (landing and company pages) into ~/.claude/skills.
+
+    Not vendored: about 38 MB of its 40 MB are assets, among them 413 stock photographs under the Unsplash
+    License and Wikimedia Commons licences, which the repo's MIT licence does not cover. Clones into
+    ~/.cache/house/taste-skill; offline, falls back to that cache.
+
+    Args:
+        home: Home directory for the cache and `.claude/skills`; defaults to the real one.
+        clone: Callable `(url, dest)` that clones or updates; replace in tests. Failures are ignored.
+
+    Returns:
+        The skill name `taste-skill`, or None when there is no clone and no cache.
+    """
+    return _fetch_skill(TASTE_REPO, "taste-skill", TASTE_SKILL, home, clone)
 
 
 def hints(tools: dict) -> list[str]:

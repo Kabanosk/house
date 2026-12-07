@@ -25,7 +25,7 @@ Powiązane: [Sprawdzenia i bramka scalania](checks-and-merge.md), [Tryb nocny](n
 ```bash
 git clone git@github.com:Kabanosk/house.git ~/house && cd ~/house
 git config user.name "Wojciech Fiołka"; git config user.email "56364007+Kabanosk@users.noreply.github.com"
-bin/house setup       # skille użytkownika (grill-me, retro, …) + remotion-best-practices do ~/.claude/skills, sprawdzenie narzędzi, co doinstalować
+bin/house setup       # skille użytkownika (grill-me, retro, …) + remotion-best-practices i taste-skill do ~/.claude/skills, sprawdzenie narzędzi, co doinstalować
 echo 'export PATH="$HOME/house/bin:$PATH"' >> ~/.bashrc   # potem `house …` z dowolnego miejsca
 house sync            # odtwórz konkursy zapisane w contests.yaml
 house adapt <nazwa>   # ścieżki i agenci pod ten komputer

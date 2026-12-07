@@ -17,7 +17,11 @@ You implement exactly one task.
    `main` and never edit another task's files.
 3. Test first where the task has logic. Small commits with clear messages.
    For any task that changes what a person sees (UI), read and follow
-   `$HOUSE_ROOT/vendor/skills/frontend-design/SKILL.md` before writing UI code.
+   `$HOUSE_ROOT/vendor/skills/frontend-design/SKILL.md` before writing UI code, then
+   `$HOUSE_ROOT/vendor/skills/ui-ux-pro-max/SKILL.md` (styles, palettes, UX rules, accessibility; run its scripts
+   from that folder) and, for a new landing or company page, `~/.claude/skills/taste-skill/SKILL.md` (installed by
+   `house setup`; browser-checked, no generic AI look). A contest's own design standard in AGENTS.md wins over all
+   three.
 4. Run `$HOUSE_ROOT/bin/house check <contest> T### --worktree <your worktree>` (contest name = the AGENTS.md
    title) until it prints GREEN, and read the output. "Should work" is not evidence. Never edit the task's
    `acceptance`/`protected` or any file listed in `protected`.
