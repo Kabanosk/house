@@ -22,8 +22,7 @@ Zmiana narzędzia (np. z Claude Code na inne) to nowa nakładka w `adapters/`, r
 ## Pakiety `houselib/`
 
 Moduł importuje tylko z własnej warstwy (w tym samym pakiecie) i z warstw niższych. Pilnuje tego
-`tests/test_layers.py` (także importy wewnątrz funkcji). Jedyny wyjątek to krawędź `agent.jobs → workflow.leaderboard`
-(odpowiedź na `/lb`).
+`tests/test_layers.py` (także importy wewnątrz funkcji), bez wyjątków.
 
 | Warstwa | Pakiet | Zawartość | Opis |
 |---|---|---|---|
@@ -32,8 +31,7 @@ Moduł importuje tylko z własnej warstwy (w tym samym pakiecie) i z warstw niż
 | 2 | `signal` | `client`, `store`, `parse`, `read`, `chats`, `host` | [transport, magazyn, dozwolone czaty](signal.md) |
 | 2 | `guard` | `shell`, `gitpaths`, `rules`, `signal_rules`, `diff`, `githook` | [guard i hooki git](guard.md) |
 | 3 | `bridge` | `notify`, `inbox`, `reader` | łączy Signal z konkursami: pytania, odpowiedzi |
-| 4 | `workflow` | `checks`, `merge`, `review`, `exp`, `night`, `export`, `leaderboard`, `epic` | [bramka](checks-and-merge.md), [recenzja](review.md), [eksperymenty](experiments.md), [noc](night.md), [epiki](epics.md) |
-| 4 | `agent` | `jobs`, `docker`, `proxy` | [`@claude` w Dockerze](signal-agent.md) |
+| 4 | `workflow` | `checks`, `merge`, `review`, `exp`, `night`, `export`, `leaderboard`, `epic`, `signal_commands` | [bramka](checks-and-merge.md), [recenzja](review.md), [eksperymenty](experiments.md), [noc](night.md), [epiki](epics.md), [`/lb` i `/status`](signal.md) |
 | 5 | `toolchain` | `doctor`, `setup`, `adapters`, `scaffold`, `context`, `repo_settings` | ta maszyna i narzędzia na niej: [utrzymanie](maintenance.md) |
 | 6 | `cli` | `base`, `contest_cmds`, `work_cmds`, `chat_cmds`, `machine_cmds`, `signal_cmds` | parser i komendy `house` |
 | 6 | (płaskie) | `hook`, `yc` | wejście Claude Code (`bin/house-hook`), katalog YC |

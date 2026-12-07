@@ -656,79 +656,20 @@ class MaintenanceCliReviewTest(MaintenanceCliTest):
         self.assertIn("Notatkę do siebie", err)
 
 
-class AgentOnTest(CliCase):
-    def test_on_resets_cursor_and_snapshots_members(self):
-        from houselib.agent import jobs as signalagent
-        from houselib.signal import chats as signalchats
-        signalchats.save_config({"techarena": {"id": "gT", "name": "t", "added": "x"}})
-        store = signalagent.JobStore()
-        store.set_state(cursor=0)
-        signalstore.append({"v": 1, "key": "self:a:1", "kind": "message", "dir": "own", "chat": "self", "ts": 1})
+class TickCliTest(CliCase):
+    def test_tick_runs_signal_commands(self):
+        with mock.patch("houselib.cli.signal_cmds._client", return_value="SIG"), \
+                mock.patch("houselib.workflow.signal_commands.tick", return_value=["komendy: lb w techarena"]) as t:
+            code, out, _ = self.run_cli("tick")
+        self.assertEqual(code, 0)
+        t.assert_called_once_with("SIG")
+        self.assertIn("komendy: lb w techarena", out)
 
-        class Sig:
-            account = "+48111"
-
-            def group_members(self, gid):
-                return ["u-a"]
-        with mock.patch("houselib.cli.signal_cmds._tty", return_value=True), \
-                mock.patch("houselib.signal.client.from_config", return_value=Sig()), \
-                mock.patch("houselib.toolchain.setup.install_signal_timer") as timer:
-            self.assertEqual(self.run_cli("agent", "on")[0], 0)
-        self.assertEqual(store.state()["cursor"], signalstore.last_seq())
-        self.assertEqual(store.members("gT"), ["u-a"])
-        self.assertTrue(timer.call_args.kwargs.get("agent"))
-
-    def test_off_keeps_tick_in_timer(self):
-        with mock.patch("houselib.toolchain.setup.install_signal_timer") as timer:
-            self.run_cli("agent", "off")
-        self.assertTrue(timer.call_args.kwargs.get("agent"))
+    def test_agent_subcommand_is_gone(self):
+        self.assertEqual(self.run_cli("agent", "tick")[0], 2)
 
     def test_human_commands_refused_inside_claude_code(self):
         with mock.patch.dict(os.environ, {"CLAUDECODE": "1"}), \
                 mock.patch("houselib.cli.signal_cmds._tty", return_value=True):
-            for argv in (("agent", "on"), ("agent", "members", "techarena"), ("allow", "x"), ("deny", "x")):
+            for argv in (("allow", "x"), ("deny", "x")):
                 self.assertEqual(self.run_cli(*argv)[0], 2, argv)
-
-
-class AgentDockerCliTest(CliCase):
-    def test_token_needs_tty_and_is_not_echoed(self):
-        from houselib.agent import docker as agentdocker
-        with mock.patch("houselib.cli.signal_cmds._tty", return_value=False):
-            self.assertEqual(self.run_cli("agent", "token")[0], 2)
-        with mock.patch("houselib.cli.signal_cmds._tty", return_value=True), \
-                mock.patch("getpass.getpass", return_value="sk-ant-oat01-XYZ"):
-            code, out, err = self.run_cli("agent", "token")
-        self.assertEqual(code, 0)
-        self.assertNotIn("XYZ", out + err)
-        self.assertEqual(agentdocker.read_token(), "sk-ant-oat01-XYZ")
-
-    def test_image_builds_and_starts_proxy(self):
-        import subprocess
-        with mock.patch("houselib.agent.docker.build_image",
-                        return_value=subprocess.CompletedProcess([], 0, "", "")) as build, \
-                mock.patch("houselib.agent.docker.ensure_networks") as nets, \
-                mock.patch("houselib.agent.docker.ensure_proxy") as proxy:
-            code, _, _ = self.run_cli("agent", "image")
-        self.assertEqual(code, 0)
-        build.assert_called_once()
-        nets.assert_called_once()
-        proxy.assert_called_once()
-
-    def test_image_build_failure_exit_1(self):
-        import subprocess
-        with mock.patch("houselib.agent.docker.build_image",
-                        return_value=subprocess.CompletedProcess([], 1, "", "no space")):
-            code, _, err = self.run_cli("agent", "image")
-        self.assertEqual(code, 1)
-        self.assertIn("no space", err)
-
-
-class TokenArgumentTest(CliCase):
-    def test_token_given_as_argument_is_refused(self):
-        with mock.patch("houselib.cli.signal_cmds._tty", return_value=True), \
-                mock.patch("getpass.getpass", return_value="should-not-be-read") as gp:
-            code, out, err = self.run_cli("agent", "token", "sk-ant-oat01-LEAKED")
-        self.assertEqual(code, 2)
-        gp.assert_not_called()
-        self.assertNotIn("LEAKED", out + err)
-        self.assertIn("historii", err)

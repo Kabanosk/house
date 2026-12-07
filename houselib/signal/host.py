@@ -1,8 +1,8 @@
 """Which computer house runs on, when one Signal account is linked to several of them.
 
-Every linked device receives every message, so each house sees every `@claude`, `/status` and `/agent on`. Every
-house message names its host (`🤖 [<alias>@<host>]`) and the S7 dispatcher handles only events addressed to its
-host: `@claude@<host>` / `/cmd@<host>`, a reply to that host's message, else the shared default `agent_host`.
+Every linked device receives every message, so each house sees every `/lb` and `/status`. Every house message names
+its host (`🤖 [<alias>@<host>]`) and `workflow.signal_commands` answers only commands addressed to its host:
+`/cmd@<host>`, a reply to that host's message, else the shared default `agent_host`.
 
 Config (top-level keys of `signal.toml`, per computer): `host = "dom"`, `agent_host = "dom"`. Spec:
 `docs/specs/2026-11-17-signal-host-routing-design.md`. No imports from the rest of house (`notify` uses it).
@@ -54,7 +54,7 @@ def agent_host() -> str | None:
 
 def problems() -> list[str]:
     """Invalid `host` / `agent_host` values in signal.toml, those keys written inside a `[groups.*]` table
-    (appended at the end of the file, where they are ignored), or an unreadable file. S7 pauses on any of them."""
+    (appended at the end of the file, where they are ignored), or an unreadable file. Chat commands pause on any of them."""
     top = top_keys()
     out = [f"{config_path()}: `{key}` = {top[key]!r} nie pasuje do [a-z0-9-]{{1,16}}, pomijam"
            for key in ("host", "agent_host") if key in top and not _valid(top[key])]

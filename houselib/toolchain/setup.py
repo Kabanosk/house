@@ -172,7 +172,8 @@ Description=house: odbiór Signala do magazynu (house signal pull)
 Type=oneshot
 Environment=PATH={path}
 ExecStart={root}/bin/house signal pull --timeout 5 --maintenance
-{agent}TimeoutStartSec=900
+ExecStart={root}/bin/house signal tick
+TimeoutStartSec=900
 """
 TIMER_UNIT = """[Unit]
 Description=house: odbiór Signala co {every}
@@ -188,8 +189,9 @@ WantedBy=timers.target
 
 
 def install_signal_timer(root: Path = HOUSE_ROOT, home: Path | None = None, run=subprocess.run,
-                         every: str = "5min", claude: str | None = None, agent: bool = False) -> list[Path]:
-    """Install and start the systemd user timer that runs `house signal pull --maintenance` periodically.
+                         every: str = "5min", claude: str | None = None) -> list[Path]:
+    """Install and start the systemd user timer that runs `house signal pull --maintenance` and then
+    `house signal tick` (answers `/lb` and `/status`) periodically.
 
     Receiving without any open session keeps the store fresh and the linked device active; `--maintenance`
     also compacts the store once a day. Rewriting the units is idempotent.
@@ -198,10 +200,9 @@ def install_signal_timer(root: Path = HOUSE_ROOT, home: Path | None = None, run=
         root: House repo root (the unit runs `<root>/bin/house`).
         home: Home directory. Defaults to `Path.home()`.
         run: Runner for `systemctl` (signature of `subprocess.run`); replaceable in tests.
-        every: Interval, a systemd time span such as "5min" (S7 uses "1min"). Defaults to "5min".
+        every: Interval, a systemd time span such as "5min". Defaults to "5min".
         claude: Path of `claude` (its directory goes to the unit's PATH, which systemd keeps minimal otherwise).
             Defaults to `shutil.which("claude")`.
-        agent: Also run `house signal agent tick` after every pull (S7 on). Defaults to False.
 
     Returns:
         Paths of the service and timer unit files.
@@ -210,19 +211,13 @@ def install_signal_timer(root: Path = HOUSE_ROOT, home: Path | None = None, run=
         RuntimeError: `systemctl --user` is missing or fails (no user manager, no D-Bus).
     """
     claude = claude or shutil.which("claude")
-    tick = f"ExecStart={Path(root).resolve()}/bin/house signal agent tick\n" if agent else ""
-    return _install_timer(TIMER, SERVICE_UNIT.format(root=Path(root).resolve(), path=_unit_path(claude), agent=tick),
+    return _install_timer(TIMER, SERVICE_UNIT.format(root=Path(root).resolve(), path=_unit_path(claude)),
                           TIMER_UNIT.format(every=every), home, run)
 
 
 def _unit_path(claude: str | None) -> str:
-    """PATH for a unit: the directories of `claude` and `docker` (if found) plus the system dirs.
-
-    systemd keeps PATH minimal, so a snap `docker` (`/snap/bin`) would be invisible to S7's tick, which then
-    silently runs jobs locally.
-    """
-    docker = shutil.which("docker")
-    extra = [str(Path(x).parent) for x in (claude, docker) if x]
+    """PATH for a unit: the directory of `claude` (if found) plus the system dirs (systemd keeps PATH minimal)."""
+    extra = [str(Path(claude).parent)] if claude else []
     return ":".join(dict.fromkeys([*extra, "/usr/local/bin", "/usr/bin", "/bin"]))
 
 

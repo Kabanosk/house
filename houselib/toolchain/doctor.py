@@ -193,6 +193,6 @@ def signal_status(now: datetime | None = None) -> list[str]:
     timer = signal_timer_status()
     if timer:
         lines.append(timer)
-    from ..agent import jobs as signalagent
-    lines += signalagent.doctor_lines()
+    from ..workflow import signal_commands
+    lines += signal_commands.doctor_lines()
     return lines

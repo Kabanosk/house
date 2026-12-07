@@ -13,7 +13,7 @@ from houselib import HOUSE_ROOT
 from tests import helpers  # noqa: F401  (sets the test environment before houselib is imported)
 
 LAYERS: dict[str, int] = {
-    "common": 0, "contest": 1, "signal": 2, "guard": 2, "bridge": 3, "workflow": 4, "agent": 4, "toolchain": 5,
+    "common": 0, "contest": 1, "signal": 2, "guard": 2, "bridge": 3, "workflow": 4, "toolchain": 5,
     "cli": 6, "hook": 6,
     "yc": 0,  # stands alone: imports nothing from houselib (a same-layer import of another package fails)
 }
@@ -26,13 +26,13 @@ FLAT_FILES = {"__init__.py", "hook.py", "yc.py"}
 RETIRED = (
     "fm", "gitutil", "spec", "registry", "questions", "manifest", "signalstore", "signalparse", "signalread",
     "signalchats", "signalhost", "notify", "inbox", "checks", "merge", "review", "exp", "night", "export",
-    "leaderboard", "epic", "signalagent", "agentdocker", "agentproxy", "doctor", "setup", "adapters", "scaffold",
+    "leaderboard", "epic", "signalagent", "agentdocker", "agentproxy", "agent", "doctor", "setup", "adapters", "scaffold",
     "context", "repo_settings", "signalcli", "githook",
 )
 
-# The only edge allowed between two packages of the same layer (spec §5): agent.jobs answers `/lb` with the
-# leaderboard. An entry whose edge no longer exists fails the test.
-ALLOWED_EDGES: set[tuple[str, str]] = {("agent.jobs", "workflow.leaderboard")}
+# Edges allowed between two packages of the same layer (spec §5). None since the Signal agent was retired (`/lb` now
+# lives in `workflow.signal_commands`). An entry whose edge no longer exists fails the test.
+ALLOWED_EDGES: set[tuple[str, str]] = set()
 
 HOUSELIB = HOUSE_ROOT / "houselib"
 
@@ -110,7 +110,7 @@ class LayersTest(unittest.TestCase):
                 elif LAYERS[tgt_pkg] == LAYERS[src_pkg] and (module, target) not in ALLOWED_EDGES:
                     problems.append(f"{module} imports {target} (same layer {LAYERS[src_pkg]}, different package)")
         self.assertEqual(problems, [], "imports that point up the layers")
-        self.assertEqual(ALLOWED_EDGES, {("agent.jobs", "workflow.leaderboard")})
+        self.assertEqual(ALLOWED_EDGES, set())
         for src, tgt in sorted(ALLOWED_EDGES):
             self.assertIn((src, tgt), edges_seen, f"stale ALLOWED_EDGES entry {src} -> {tgt}")
         print(f"\nfunction-level imports per package: {dict(sorted(lazy_count.items()))}")
@@ -165,7 +165,7 @@ class LayersTest(unittest.TestCase):
         """R5 exception (spec §6.3): `guard/__init__.py` exports exactly the public rules API, nothing else."""
         from houselib import guard
         self.assertEqual(sorted(guard.__all__), sorted([
-            "contest_root", "repo_relative", "check_edit", "check_bash", "check_signal", "check_job",
+            "contest_root", "repo_relative", "check_edit", "check_bash", "check_signal",
             "protected_paths", "scorer_files", "protected_violation", "looks_secret", "diff_violations",
             "frozen_tampering"]))
         public = {n for n in vars(guard) if not n.startswith("_")}
