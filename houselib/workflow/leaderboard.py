@@ -6,10 +6,10 @@ A systemd user timer runs `house lb poll`: for every contest whose `.house/spec.
 is appended to `.house/leaderboard.jsonl`; every attempt goes to `.house/leaderboard.state.json` (`last_try`,
 `last_ok`, `error`). Nothing is ever sent to Signal from here.
 
-`/lb` (`agent.jobs`) never fetches: `summary` compares the newest snapshot with the one the chat saw at its
+`/lb` (`workflow.signal_commands`) never fetches: `summary` compares the newest snapshot with the one the chat saw at its
 previous `/lb` and answers with sentences (few changes) or a `rank | team | score` table.
 
-Used by: `house lb poll|show|agorize`, `agent.jobs.handle_command` (`/lb`).
+Used by: `house lb poll|show|agorize`, `workflow.signal_commands` (`/lb`).
 """
 import json
 import os

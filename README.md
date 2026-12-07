@@ -15,7 +15,7 @@ Pełny spis dokumentacji: [`docs/README.md`](docs/README.md).
 - **Pętla eksperymentów** w konkursach optymalizacyjnych: o `keep`/`revert` decyduje kod, nie agent.
 - **Recenzja krzyżowa:** kod Claude'a recenzuje Codex i odwrotnie.
 - **Tryb nocny:** kolejka zadań, które agenci robią sami, z raportem rano.
-- **Signal:** pytania i odpowiedzi z telefonu oraz agent `@claude` w sandboxie Dockera.
+- **Signal:** pytania i odpowiedzi z telefonu, `/lb` i `/status` w czacie drużyny.
 
 ## Wymagania
 
@@ -48,7 +48,6 @@ napisz „jak tam”. Pełna lista komend i kroków: [Konkurs krok po kroku](doc
 | Pętla eksperymentów | `house exp` w konkursach optymalizacyjnych | [`experiments.md`](docs/modules/experiments.md) |
 | Tryb nocny | `house night`, wyłączniki, raport | [`night.md`](docs/modules/night.md) |
 | Signal | pytania z telefonu, `house signal` | [`signal.md`](docs/modules/signal.md) |
-| Agent z Signala | `@claude`, sandbox, Docker | [`signal-agent.md`](docs/modules/signal-agent.md) |
 | Skille zewnętrzne | `vendor/skills/`, licencje | [`vendor-skills.md`](docs/modules/vendor-skills.md) |
 | Utrzymanie | `house adapt`, rozwiązywanie problemów, zasady, testy | [`maintenance.md`](docs/modules/maintenance.md) |
 | Architektura | układ repo, pakiety `houselib/` i warstwy zależności | [`architecture.md`](docs/modules/architecture.md) |
@@ -59,7 +58,7 @@ napisz „jak tam”. Pełna lista komend i kroków: [Konkurs krok po kroku](doc
 core/            neutralny rdzeń (Markdown/YAML): agenci, playbooki, zasady, szablon .house/
 adapters/        nakładki: claude-code (skille), codex (AGENTS.md)
 bin/house        CLI
-houselib/        kod CLI i logiki (pakiety: common, contest, signal, guard, bridge, workflow, agent, toolchain, cli)
+houselib/        kod CLI i logiki (pakiety: common, contest, signal, guard, bridge, workflow, toolchain, cli)
 vendor/skills/   skille zewnętrzne
 contests/        repozytoria konkursów (każde osobne, poza gitem systemu)
 contests.yaml    spis konkursów → `bin/house sync` odtwarza je na nowej maszynie

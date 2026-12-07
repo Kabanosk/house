@@ -26,12 +26,11 @@ from .rules import (
     protected_violation,
     scorer_files,
 )
-from .signal_rules import check_job, check_signal
+from .signal_rules import check_signal
 
 __all__ = [
     "check_bash",
     "check_edit",
-    "check_job",
     "check_signal",
     "contest_root",
     "diff_violations",

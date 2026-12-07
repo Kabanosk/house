@@ -8,7 +8,7 @@ from tests import helpers  # noqa: F401  (sets the test environment before house
 
 class PathsTest(unittest.TestCase):
     def test_house_root_points_at_the_checkout(self):
-        self.assertTrue((HOUSE_ROOT / "core/docker/agent").is_dir())
+        self.assertTrue((HOUSE_ROOT / "core/agents").is_dir())
         self.assertTrue((HOUSE_ROOT / "bin/house-hook").is_file())
 
     def test_no_parents_index_outside_the_package_root(self):
@@ -22,7 +22,6 @@ class PathsTest(unittest.TestCase):
                           if "CODE_ROOT" in p.read_text()], [])
 
     def test_secrets_moved_not_copied(self):
-        from houselib.agent import jobs as signalagent
         from houselib.common import secrets
         from houselib.guard import rules
         from houselib.workflow import export
@@ -30,7 +29,6 @@ class PathsTest(unittest.TestCase):
         self.assertIs(export.has_secret, secrets.has_secret)
         self.assertIs(rules.SECRET_RES, secrets.SECRET_RES)
         self.assertFalse(hasattr(export, "SECRET_RES"))  # moved, not copied
-        self.assertTrue(hasattr(signalagent, "HOUSE_ROOT"))
 
     def test_data_dir_honours_env(self):
         import os

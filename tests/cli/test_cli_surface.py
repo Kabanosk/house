@@ -52,7 +52,7 @@ class CliSurfaceTest(unittest.TestCase):
             self.assertEqual(_norm(stored[key]), _norm(current[key]), key)
 
     def test_snapshot_covers_main_commands(self):
-        for key in ("house", "house signal", "house signal agent", "house exp", "house guard", "house night"):
+        for key in ("house", "house signal", "house signal tick", "house exp", "house guard", "house night"):
             self.assertIn(key, collect())
 
 
